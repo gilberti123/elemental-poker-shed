@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elemental Poker Shed — Multiplayer Card Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-a: #183642;
+      --bg-b: #11222b;
+      --bg-c: #0b141a;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 42%, var(--bg-a) 0%, var(--bg-b) 48%, var(--bg-c) 100%);
+      color: #f8fafc;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      transition: background 0.6s ease;
+    }
+
+    .font-display { font-family: 'Cinzel', serif; }
+
+    .felt-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0);
+      background-size: 22px 22px;
+    }
+
+    /* Table Themes */
+    body.theme-emerald { --bg-a: #184237; --bg-b: #0e2922; --bg-c: #071612; }
+    body.theme-obsidian { --bg-a: #2b2416; --bg-b: #17130c; --bg-c: #090806; }
+    body.theme-arcane { --bg-a: #2d1b4e; --bg-b: #190f2e; --bg-c: #0b0617; }
+    body.theme-sakura { --bg-a: #4a1d36; --bg-b: #29101f; --bg-c: #14070f; }
+    body.theme-cyber { --bg-a: #0f3447; --bg-b: #081c29; --bg-c: #040c14; }
+    body.theme-frost { --bg-a: #164e63; --bg-b: #0c2d3a; --bg-c: #06151c; }
+
+    /* Cards */
+    .game-card {
+      width: 78px;
+      height: 114px;
+      border-radius: 11px;
+      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 768px) {
+      .game-card {
+        width: 94px;
+        height: 136px;
+        border-radius: 13px;
+      }
+    }
+
+    .game-card.playable {
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.9), 0 8px 18px rgba(250, 204, 21, 0.3);
+    }
+
+    .game-card:hover {
+      transform: translateY(-16px) scale(1.05) !important;
+      z-index: 45 !important;
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.65), 0 0 0 2px #38bdf8;
+    }
+
+    .game-card.selected {
+      transform: translateY(-26px) scale(1.07) !important;
+      z-index: 48 !important;
+      box-shadow: 0 18px 30px rgba(14, 165, 233, 0.6), 0 0 0 3px #38bdf8;
+    }
+
+    .game-card.static-card {
+      cursor: default;
+    }
+    .game-card.static-card:hover {
+      transform: none !important;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Card Backs */
+    .sleeve-astral { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 2px solid #64748b; }
+    .sleeve-crimson { background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%); border: 2px solid #f59e0b; }
+    .sleeve-dragon { background: linear-gradient(135deg, #111827 0%, #030712 100%); border: 2px solid #eab308; }
+    .sleeve-holo { background: linear-gradient(135deg, #312e81 0%, #be185d 50%, #0e7490 100%); border: 2px solid #a5f3fc; }
+    .sleeve-festive { background: linear-gradient(135deg, #14532d 0%, #991b1b 100%); border: 2px solid #fde047; }
+
+    .card-back-pattern {
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.52);
+      position: relative;
+      overflow: hidden;
+    }
+    .card-back-pattern::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.06) 0px,
+        rgba(255, 255, 255, 0.06) 4px,
+    /* Arcane / Relic Cards (Subtle Elemental & Media Easter Eggs) */
+    .el-ChronoDial { background: linear-gradient(145deg, #1e1b4b 0%, #4338ca 50%, #eab308 100%); border: 2px solid #fde047; color: #fff; }
+    .el-AshDetonator { background: linear-gradient(145deg, #4c0519 0%, #9d174d 50%, #f43f5e 100%); border: 2px solid #fda4af; color: #fff; }
+    .el-AmberSap { background: linear-gradient(145deg, #78350f 0%, #d97706 50%, #fef08a 100%); border: 2px solid #fef9c3; color: #0f172a; }
+    .el-ForesightVeil { background: linear-gradient(145deg, #450a0a 0%, #b91c1c 50%, #10b981 100%); border: 2px solid #fca5a5; color: #fff; }
+    .el-SeamSever { background: linear-gradient(145deg, #172554 0%, #1d4ed8 50%, #e2e8f0 100%); border: 2px solid #93c5fd; color: #fff; }
+    .el-ZenithTide { background: linear-gradient(145deg, #311042 0%, #6d28d9 50%, #f8fafc 100%); border: 2px solid #ddd6fe; color: #fff; }
+    .el-QuietHorizon { background: linear-gradient(145deg, #090d16 0%, #1e3a8a 52%, #38bdf8 100%); border: 2px solid #bae6fd; color: #fff; }
+    .el-GambitCoin { background: linear-gradient(145deg, #422006 0%, #a16207 52%, #fde047 100%); border: 2px solid #fef08a; color: #fff; }
+    .el-ObsidianMirror { background: linear-gradient(145deg, #0f172a 0%, #334155 52%, #94a3b8 100%); border: 2px solid #e2e8f0; color: #fff; }
+    .el-MagmaCore { background: linear-gradient(145deg, #450a0a 0%, #c2410c 52%, #fb923c 100%); border: 2px solid #fed7aa; color: #fff; }
+    .el-MirageMist { background: linear-gradient(145deg, #0f766e 0%, #0e7490 52%, #cffafe 100%); border: 2px solid #a5f3fc; color: #fff; }
+    .el-StaticSurge { background: linear-gradient(145deg, #1e1b4b 0%, #eab308 52%, #fef08a 100%); border: 2px solid #fef9c3; color: #0f172a; }
+    .el-GravityWell { background: linear-gradient(145deg, #18181b 0%, #4c1d95 52%, #7c3aed 100%); border: 2px solid #ddd6fe; color: #fff; }
+    .el-FrostbiteRing { background: linear-gradient(145deg, #083344 0%, #0284c7 52%, #e0f2fe 100%); border: 2px solid #bae6fd; color: #fff; }
+    .el-SolarFlare { background: linear-gradient(145deg, #7c2d12 0%, #ea580c 52%, #fde047 100%); border: 2px solid #fef08a; color: #0f172a; }
+    .el-BriarSnare { background: linear-gradient(145deg, #052e16 0%, #15803d 52%, #4ade80 100%); border: 2px solid #bbf7d0; color: #fff; }
+    .el-QuartzPrism { background: linear-gradient(145deg, #3b0764 0%, #c026d3 52%, #f5d0fe 100%); border: 2px solid #fae8ff; color: #fff; }
+    .el-GaleFeather { background: linear-gradient(145deg, #064e3b 0%, #0d9488 52%, #ccfbf1 100%); border: 2px solid #99f6e4; color: #fff; }
+    .el-CinderPact { background: linear-gradient(145deg, #27272a 0%, #991b1b 52%, #f87171 100%); border: 2px solid #fecaca; color: #fff; }
+    .el-TidalUndertow { background: linear-gradient(145deg, #172554 0%, #0369a1 52%, #38bdf8 100%); border: 2px solid #bae6fd; color: #fff; }
+    .el-IronBastion { background: linear-gradient(145deg, #1f2937 0%, #4b5563 52%, #d1d5db 100%); border: 2px solid #f3f4f6; color: #fff; }
+    .el-AstralCompass { background: linear-gradient(145deg, #1e1b4b 0%, #3730a3 52%, #38bdf8 100%); border: 2px solid #bae6fd; color: #fff; }
+
+    /* Animations */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    .spin-cw { animation: spinCW 14s linear infinite; }
+    .spin-ccw { animation: spinCCW 14s linear infinite; }
+
+    @keyframes frostGlow {
+      0%, 100% { box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.55), 0 0 18px rgba(56, 189, 248, 0.45); }
+      50% { box-shadow: inset 0 0 40px rgba(125, 211, 252, 0.85), 0 0 28px rgba(56, 189, 248, 0.7); }
+    }
+    .frozen-aura {
+      animation: frostGlow 2s ease-in-out infinite;
+      border-color: #7dd3fc !important;
+    }
+
+    @keyframes popCard {
+      0% { transform: scale(0.72) translateY(-16px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .card-enter { animation: popCard 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes shakeScreen {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(4px, 2px); }
+    }
+    .shake-impact { animation: shakeScreen 0.35s ease; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="felt-grid theme-emerald flex flex-col justify-between relative">
+
+  <!-- Particle Canvas -->
+  <canvas id="fxCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Elemental Screen Tint Flash -->
+  <div id="screenTint" class="fixed inset-0 pointer-events-none z-40 transition-opacity duration-500 opacity-0"></div>
+
+  <!-- Toast Notifications -->
+  <div id="toastStack" class="fixed top-14 right-3 z-50 flex flex-col gap-1.5 pointer-events-none max-w-xs"></div>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full px-2.5 py-2 sm:px-5 bg-slate-950/85 border-b border-slate-800 backdrop-blur-md z-30 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div id="brandLogo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center font-display font-black text-slate-950 text-sm sm:text-base shadow-md flex-shrink-0 cursor-pointer">
+        EP
+      </div>
+      <div class="truncate">
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-display text-xs sm:text-base font-black tracking-wider text-amber-300 truncate">ELEMENTAL POKER SHED</h1>
+          <span id="holidayHeaderBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 flex-shrink-0">
+            🎄 Christmas
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-slate-300">
+          <span id="hudPlayerName" class="font-bold text-white truncate">Player</span>
+          <span id="hudEloBadge" class="px-1.5 py-0.2 rounded bg-slate-800 text-amber-300 font-extrabold">🥈 1000</span>
+          <span id="hudGoldBadge" class="text-amber-300 font-bold">🪙 200</span>
+          <span id="hudSeasonalBadge" class="hidden text-emerald-300 font-bold">🍬 0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+      <button data-action="open-lobby" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow transition">
+        🎮 Play / Party
+      </button>
+      <button data-action="open-shop" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition">
+        🛒 Shop
+      </button>
+      <button data-action="open-ranks" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 transition">
+        🏆 Ranks
+      </button>
+      <button data-action="open-account" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+        👤 Account
+      </button>
+      <button id="btnAdminNav" data-action="open-admin" class="hidden px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 text-xs font-black shadow-md transition">
+        👑 Admin
+      </button>
+      <button data-action="open-rules" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition" title="Rules">
+        📜
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN TABLE ARENA -->
+  <main id="tableArena" class="flex-1 relative flex flex-col justify-between overflow-hidden px-2 py-1.5 sm:px-6 sm:py-2">
+
+    <!-- OPPONENTS ROW -->
+    <section id="opponentsRow" class="w-full max-w-6xl mx-auto flex flex-wrap items-start justify-center gap-2 sm:gap-4 pt-0.5 z-20 min-h-[78px]"></section>
+
+    <!-- CENTER HUB -->
+    <section class="w-full max-w-4xl mx-auto my-auto flex flex-col items-center justify-center gap-2 z-20">
+
+      <!-- Mode, Trap Indicator & Live Action Ticker -->
+      <div class="flex items-center gap-2 max-w-[96vw] flex-wrap justify-center">
+        <span id="matchModeBadge" class="px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-amber-500/20 border border-amber-400/50 text-amber-300 flex-shrink-0">
+          ⚔️ Ranked
+        </span>
+        <span id="bombTrapBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-rose-500/25 border border-rose-400 text-rose-200 flex-shrink-0">
+          💣 Spark Primed
+        </span>
+        <span id="suitLockBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-sky-500/25 border border-sky-400 text-sky-200 flex-shrink-0">
+          ❄️ Suit Locked
+        </span>
+        <span id="shieldBadge" class="hidden px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black bg-slate-500/30 border border-slate-300 text-slate-100 flex-shrink-0">
+          🛡️ Bastion Active
+        </span>
+        <div id="liveTicker" class="px-3.5 py-1 rounded-full bg-slate-950/85 border border-slate-700/90 text-xs sm:text-sm text-cyan-200 font-semibold shadow-lg truncate">
+          Click "🎮 Play / Party" to start a match!
+        </div>
+      </div>
+
+      <!-- Center Piles & Active Suit Ring -->
+      <div class="flex items-center justify-center gap-4 sm:gap-10 md:gap-14 my-0.5">
+
+        <!-- DRAW PILE -->
+        <div class="flex flex-col items-center gap-1">
+          <button data-action="draw-card" id="drawPileBtn" class="relative group focus:outline-none">
+            <div id="drawDeckBack1" class="w-[72px] h-[104px] sm:w-[88px] sm:h-[128px] rounded-xl card-back-pattern sleeve-astral absolute -top-1 -left-1 opacity-60"></div>
+            <div id="drawDeckBack2" class="w-[72px] h-[104px] sm:w-[88px] sm:h-[128px] rounded-xl card-back-pattern sleeve-astral relative flex flex-col items-center justify-center transition-transform group-hover:scale-105 group-active:scale-95">
+              <span class="text-xl sm:text-2xl">🃏</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300 mt-0.5">Draw</span>
+              <span id="deckCountBadge" class="mt-1 px-2 py-0.5 rounded-full bg-slate-950/90 border border-sky-400/40 text-xs font-black text-white">66</span>
+            </div>
+          </button>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Draw Pile</span>
+        </div>
+
+        <!-- ACTIVE SUIT / RANK & TURN DIRECTION RING -->
+        <div class="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center">
+          <svg id="directionSvg" class="absolute inset-0 w-full h-full text-amber-400/80 spin-cw" viewBox="0 0 120 120">
+            <defs>
+              <marker id="dirArrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+                <path d="M0,0 L6,3 L0,6 Z" fill="currentColor" />
+              </marker>
+            </defs>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="20 12" />
+            <path d="M 60 10 A 50 50 0 0 1 110 60" fill="none" stroke="currentColor" stroke-width="3" marker-end="url(#dirArrow)" />
+            <path d="M 60 110 A 50 50 0 0 1 10 60" fill="none" stroke="currentColor" stroke-width="3" marker-end="url(#dirArrow)" />
+          </svg>
+
+          <div class="w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-slate-950/95 border-2 border-slate-600 shadow-2xl flex flex-col items-center justify-center z-10 px-1.5 py-1">
+            <span id="centerSuitSymbol" class="text-2xl sm:text-3xl leading-none text-slate-100">♠</span>
+            <span id="centerMatchRule" class="text-[9px] sm:text-[10px] font-extrabold uppercase text-slate-300 mt-0.5 text-center leading-tight">
+              Rank or ♠
+            </span>
+          </div>
+        </div>
+
+        <!-- DISCARD PILE -->
+        <div class="flex flex-col items-center gap-1">
+          <div id="discardSlot" class="relative w-[78px] h-[114px] sm:w-[94px] sm:h-[136px] flex items-center justify-center"></div>
+          <span id="dirTextLabel" class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Clockwise ↻</span>
+        </div>
+
+      </div>
+
+      <!-- Quick Reaction Strip -->
+      <div class="flex items-center gap-1.5 bg-slate-950/70 border border-slate-800 rounded-full px-2.5 py-1">
+        <span class="text-[10px] font-bold uppercase text-slate-400 mr-1 hidden sm:inline">React:</span>
+        <button data-action="emote" data-emote="🔥" class="hover:scale-125 transition text-sm sm:text-base">🔥</button>
+        <button data-action="emote" data-emote="❄️" class="hover:scale-125 transition text-sm sm:text-base">❄️</button>
+        <button data-action="emote" data-emote="⏳" class="hover:scale-125 transition text-sm sm:text-base">⏳</button>
+        <button data-action="emote" data-emote="😱" class="hover:scale-125 transition text-sm sm:text-base">😱</button>
+        <button data-action="emote" data-emote="😂" class="hover:scale-125 transition text-sm sm:text-base">😂</button>
+        <button data-action="emote" data-emote="👑" class="hover:scale-125 transition text-sm sm:text-base">👑</button>
+      </div>
+    </section>
+
+    <!-- HUMAN PLAYER HAND & CONTROLS -->
+    <section id="humanZone" class="w-full max-w-6xl mx-auto flex flex-col items-center gap-1.5 pb-1 z-30 rounded-2xl transition-all duration-300 px-2 pt-1">
+
+      <!-- Control Bar -->
+      <div class="w-full flex flex-col md:flex-row items-center justify-between gap-1.5 bg-slate-950/85 border border-slate-800 rounded-xl px-3 py-1.5 backdrop-blur-md shadow-xl">
+        <div class="flex items-center gap-2 flex-wrap justify-center md:justify-start">
+          <span id="humanTurnDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="humanZoneName" class="font-extrabold text-xs sm:text-sm text-white">YOU</span>
+          <span id="humanCardCountBadge" class="px-2 py-0.5 rounded bg-slate-800 text-xs font-extrabold text-amber-300">0 cards</span>
+          <span id="humanFrozenTag" class="hidden px-2 py-0.5 rounded bg-sky-500/25 border border-sky-400 text-sky-200 text-[11px] font-extrabold">
+            ❄️ FROZEN (1 Card Max)
+          </span>
+          <span id="selectionHintBadge" class="px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[11px] sm:text-xs font-semibold text-slate-300">
+            Select card(s) to play
+          </span>
+        </div>
+
+        <!-- Auto-Detected Poker Combo Chips -->
+        <div id="comboChipsRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5"></div>
+
+        <!-- Hand Action Buttons -->
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button data-action="sort-rank" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] sm:text-xs font-bold text-slate-200 transition">
+            Sort Rank
+          </button>
+          <button data-action="sort-suit" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] sm:text-xs font-bold text-slate-200 transition">
+            Sort Suit
+          </button>
+          <button data-action="clear-selection" id="btnClearSelection" class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] sm:text-xs font-bold text-slate-300 transition">
+            Clear
+          </button>
+          <button data-action="draw-card" id="btnActionDraw" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 disabled:pointer-events-none text-xs sm:text-sm font-extrabold text-white shadow transition">
+            Draw 1
+          </button>
+          <button data-action="play-selected" id="btnActionPlay" disabled class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none text-xs sm:text-sm font-black text-slate-950 shadow-lg transition">
+            Play Cards
+          </button>
+        </div>
+      </div>
+
+      <!-- Fanned Hand Container -->
+      <div id="humanHandArea" class="w-full h-[126px] sm:h-[148px] flex items-end justify-center relative pt-3 pb-1 overflow-visible"></div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: PLAY / PARTY LOBBY / MATCHMAKING                             -->
+  <!-- ===================================================================== -->
+  <div id="modalLobby" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-amber-300">PLAY & PARTY LOBBY</h2>
+          <p class="text-xs text-slate-400">Choose Ranked or Casual, Solo vs Bots, Random Online Queue, or a Party Room (2–10 players).</p>
+        </div>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Playlist Toggle: Ranked vs Casual -->
+      <div class="mt-4 flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Match Playlist</div>
+          <div id="playlistDesc" class="text-xs text-amber-300 font-semibold mt-0.5">⚔️ Ranked Mode — Wins & losses update your ELO & Leaderboard rank!</div>
+        </div>
+        <div class="flex rounded-lg bg-slate-900 p-1 border border-slate-700">
+          <button data-action="set-ranked" data-ranked="true" id="btnModeRanked" class="px-3 py-1.5 rounded-md bg-amber-500 text-slate-950 text-xs font-black transition">
+            ⚔️ Ranked
+          </button>
+          <button data-action="set-ranked" data-ranked="false" id="btnModeCasual" class="px-3 py-1.5 rounded-md text-slate-300 text-xs font-bold transition">
+            🎲 Casual
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <button data-action="lobby-tab" data-tab="solo" id="tabBtnSolo" class="py-2 rounded-xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 text-xs sm:text-sm font-extrabold">
+          🤖 Solo vs Bots
+        </button>
+        <button data-action="lobby-tab" data-tab="online" id="tabBtnOnline" class="py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs sm:text-sm font-bold">
+          🌐 Online Queue
+        </button>
+        <button data-action="lobby-tab" data-tab="party" id="tabBtnParty" class="py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs sm:text-sm font-bold">
+          🎉 Party Room
+        </button>
+      </div>
+
+      <!-- TAB A: SOLO VS BOTS -->
+      <div id="lobbyPaneSolo" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            Number of AI Opponents (<span id="botCountLabel" class="text-amber-300">2 Bots • 3 Players • 66-Card Deck</span>)
+          </label>
+          <input id="botCountSlider" type="range" min="1" max="9" value="2" class="w-full accent-amber-400 cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+            <span>1 Bot (1v1)</span>
+            <span>5 Bots (66 Cards)</span>
+            <span>9 Bots (10P • 132 Cards)</span>
+          </div>
+        </div>
+
+        <button data-action="start-solo" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 font-black text-slate-950 text-sm sm:text-base shadow-xl transition">
+          🚀 Start Match Now
+        </button>
+      </div>
+
+      <!-- TAB B: RANDOM ONLINE MATCHMAKING -->
+      <div id="lobbyPaneOnline" class="hidden mt-4 space-y-4 text-center">
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800">
+          <div class="text-3xl mb-1">🌐</div>
+          <h3 class="font-bold text-base text-white">Random Online Matchmaking</h3>
+          <p class="text-xs text-slate-400 mt-1">
+            Pairs you with active browser players in queue and ELO-matched challengers (<span id="queueEloRange" class="text-amber-300 font-bold">~1000 ELO</span>).
+          </p>
+          <div id="queueStatusBox" class="hidden mt-3 p-3 rounded-lg bg-sky-500/15 border border-sky-400/50 text-sky-200 text-xs font-bold">
+            🔍 Searching for players... (<span id="queueTimer">0</span>s)
+          </div>
+        </div>
+        <button data-action="toggle-queue" id="btnFindMatch" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:brightness-110 font-black text-slate-950 text-sm sm:text-base shadow-xl transition">
+          🔍 Find Random Online Match
+        </button>
+      </div>
+
+      <!-- TAB C: PARTY ROOM SYSTEM -->
+      <div id="lobbyPaneParty" class="hidden mt-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button data-action="create-party" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm transition">
+            ➕ Create Party Room
+          </button>
+          <div class="flex flex-1 gap-1.5">
+            <input id="joinRoomInput" type="text" maxlength="6" placeholder="ROOM CODE" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono uppercase text-white focus:border-amber-400 focus:outline-none" />
+            <button data-action="join-party" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs sm:text-sm transition">
+              Join
+            </button>
+          </div>
+        </div>
+
+        <div id="activePartyBox" class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="text-[11px] text-slate-400 uppercase font-bold">Room Code:</span>
+              <span id="partyCodeDisplay" class="ml-1.5 font-mono text-base font-black text-amber-300 tracking-widest">------</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-action="copy-invite" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 border border-slate-700">
+                🔗 Copy Invite Link
+              </button>
+              <button data-action="party-add-bot" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 border border-slate-700">
+                + Add Bot
+              </button>
+            </div>
+          </div>
+
+          <div id="partyMembersList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto"></div>
+
+          <!-- Party Chat -->
+          <div class="border-t border-slate-800 pt-2">
+            <div id="partyChatLog" class="h-20 overflow-y-auto text-xs space-y-1 text-slate-300 mb-1.5 px-1"></div>
+            <div class="flex gap-1.5">
+              <input id="partyChatInput" type="text" maxlength="100" placeholder="Say something to party..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400" />
+              <button data-action="send-chat" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Send</button>
+            </div>
+          </div>
+
+          <button data-action="start-party-match" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg">
+            🎮 Launch Party Match
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: GOLD, SPECIAL CARDS & SEASONAL SHOP                          -->
+  <!-- ===================================================================== -->
+  <div id="modalShop" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-amber-300">ARMORY, THEMES & SEASONAL SHOP</h2>
+          <p class="text-xs text-slate-400">Permanently unlock nuanced Special Cards (equip up to 3 in your starting hand), Table Themes & Card Sleeves!</p>
+        </div>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Balances & Active Loadout Bar -->
+      <div class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/85 border border-slate-800 rounded-xl px-3.5 py-2.5">
+        <div class="flex items-center gap-4 text-xs sm:text-sm font-extrabold">
+          <span class="text-amber-300" id="shopGoldBalance">🪙 200 Gold</span>
+          <span class="text-emerald-300" id="shopSeasonalBalance">🍬 0 Candy Canes</span>
+        </div>
+        <div class="text-[11px] text-slate-300" id="shopActiveSeasonNote">
+          Active Holiday Season: Christmas (Dec 1 – Dec 31)
+        </div>
+      </div>
+
+      <!-- Permanent Starting Loadout Display -->
+      <div class="mt-3 p-3 rounded-xl bg-slate-950/90 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">⚡ Equipped Starting Loadout (<span id="loadoutCountText">0/3</span>)</div>
+          <div class="text-[11px] text-slate-400">Permanent unlocks equipped here are dealt straight into your starting hand every match.</div>
+        </div>
+        <div id="equippedLoadoutBar" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <!-- PANE 1: PERMANENT SPECIAL CARDS (29 TOTAL: 7 CLASSIC + 22 NUANCED ABILITIES) -->
+      <div id="shopPaneSpecials" class="mt-4 space-y-5">
+        <div class="p-3.5 rounded-xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-amber-950/60 border border-amber-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs sm:text-sm font-black text-amber-300">🎁 Mystery Relic Crate (Discounted Permanent Unlock)</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Permanently unlocks 1 random locked Nuanced Ability Card from the 22-card Relic pool!</div>
+          </div>
+          <button data-action="buy-relic-crate" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 text-xs font-black shadow-lg flex-shrink-0">
+            Open Relic Crate • 🪙 125
+          </button>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-2">✦ 22 Nuanced Elemental &amp; Arcana Abilities (Permanent Unlocks)</h3>
+          <div id="shopRelicCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-2">✦ 7 Classic Elemental Cards (Permanent Unlocks)</h3>
+          <div id="shopElementalCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- PANE 2: COSMETICS & SEASONAL -->
+      <div id="shopPaneCosmetics" class="hidden mt-4 space-y-5">
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Table Themes</h3>
+          <div id="shopThemesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2">Card Back Sleeves</h3>
+          <div id="shopSleevesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PER-DEVICE LEADERBOARD & ELO RANKS                           -->
+  <!-- ===================================================================== -->
+  <div id="modalRanks" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-sky-300">DEVICE ELO LEADERBOARD</h2>
+          <p class="text-xs text-slate-400">Ranked matches adjust ELO across Bronze, Silver, Gold, Platinum, Diamond & Elemental Master.</p>
+        </div>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div id="leaderboardList" class="mt-4 space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: PER-DEVICE ACCOUNTS & EXCLUSIVE "Gilbert!" CLAIM             -->
+  <!-- ===================================================================== -->
+  <div id="modalAccount" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-amber-300">PLAYER ACCOUNT & DEVICE LOCK</h2>
+          <p class="text-xs text-slate-400">Accounts are bound to this specific device ID (<span id="deviceKeyLabel" class="font-mono text-cyan-300">DEV-...</span>).</p>
+        </div>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Rename Active Profile -->
+      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-400">Display Name (Active Profile)</label>
+        <div class="flex gap-2">
+          <input id="accountNameInput" type="text" maxlength="18" placeholder="Enter username..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-400" />
+          <button data-action="save-username" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition">
+            Save Name
+          </button>
+        </div>
+        <p id="adminClaimStatusText" class="text-[11px] text-slate-400">
+          The first player to claim <span class="text-amber-300 font-bold">Gilbert!</span> locks the Admin Console exclusively to their device until they change their name.
+        </p>
+      </div>
+
+      <!-- Switch / Create Device Profiles -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Profiles on This Device</span>
+          <button data-action="create-profile" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-bold hover:bg-emerald-500/30">
+            + New Device Profile
+          </button>
+        </div>
+        <div id="deviceProfilesList" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: EXCLUSIVE "Gilbert!" ADMIN CONSOLE                           -->
+  <!-- ===================================================================== -->
+  <div id="modalAdmin" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border-2 border-amber-400/80 shadow-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-black text-amber-300">👑 GILBERT! ADMIN CONSOLE</h2>
+          <p class="text-xs text-slate-400">Locked exclusively to your device while your username is <span class="text-amber-300 font-bold">Gilbert!</span></p>
+        </div>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <!-- Holiday Event Override -->
+      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">🎉 Live Holiday Event Override</div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+          <button data-action="admin-event" data-ev="auto" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white border border-slate-700">📅 Auto Date</button>
+          <button data-action="admin-event" data-ev="christmas" class="py-1.5 px-2 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 text-xs font-bold text-emerald-200 border border-emerald-500/40">🎄 Christmas</button>
+          <button data-action="admin-event" data-ev="easter" class="py-1.5 px-2 rounded-lg bg-pink-900/50 hover:bg-pink-800/60 text-xs font-bold text-pink-200 border border-pink-500/40">🥚 Easter</button>
+          <button data-action="admin-event" data-ev="summer" class="py-1.5 px-2 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 text-xs font-bold text-amber-200 border border-amber-500/40">☀️ Summer</button>
+          <button data-action="admin-event" data-ev="halloween" class="py-1.5 px-2 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 text-xs font-bold text-purple-200 border border-purple-500/40">🎃 Halloween</button>
+        </div>
+      </div>
+
+      <!-- Currency & Account Boosts -->
+      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🪙 Currency & ELO Controls</div>
+        <div class="flex flex-wrap gap-2">
+          <button data-action="admin-grant" data-kind="gold" data-amt="500" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-black">+500 Gold</button>
+          <button data-action="admin-grant" data-kind="seasonal" data-amt="100" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-black">+100 Event Currency</button>
+          <button data-action="admin-grant" data-kind="elo" data-amt="100" class="px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-black">+100 ELO</button>
+          <button data-action="admin-unlock-all" class="px-3 py-1.5 rounded-lg bg-purple-500 text-white text-xs font-black">Unlock All Shop Items</button>
+        </div>
+      </div>
+
+      <!-- Per-Player Table Controls -->
+      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-300">🎴 Per-Player Table Actions</span>
+          <select id="adminTargetSeat" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white"></select>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="adminCardSelect" class="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-amber-200"></select>
+          <button data-action="admin-spawn-selected-card" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black">+ Give Card</button>
+          <button data-action="admin-force-draw" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold">Force +2 Draw</button>
+          <button data-action="admin-shed-one" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Shed 1 Card</button>
+        </div>
+      </div>
+
+      <!-- Optional Firebase Cross-Device Lock URL -->
+      <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">🔗 Optional Firebase Realtime Database URL (For Global GitHub Sync)</div>
+        <div class="flex gap-2">
+          <input id="firebaseUrlInput" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+          <button data-action="save-firebase" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black">Connect</button>
+        </div>
+      </div>
+
+      <!-- Release Ownership -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+        <span class="text-[11px] text-slate-400">Want someone else to claim Gilbert!? Release your lock below:</span>
+        <button data-action="release-admin" class="px-3 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 border border-rose-500 text-rose-200 text-xs font-bold">
+          🔓 Release "Gilbert!" Ownership
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: RULES & ELEMENTAL REFERENCE                                  -->
+  <!-- ===================================================================== -->
+  <div id="modalRules" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 sm:p-6 space-y-3 text-xs sm:text-sm text-slate-300">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="font-display text-xl font-black text-amber-300">HOW TO PLAY</h2>
+        <button data-action="close-modals" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <p><strong class="text-white">Goal:</strong> Be the first player to shed all cards from your hand! (66-card deck for 2–6 players; 132-card double deck for 7–10 players).</p>
+      <p><strong class="text-amber-300">Matching Rules:</strong> Play a Single card matching the top card's <span class="text-white font-bold">Rank</span> or <span class="text-white font-bold">Active Suit</span>, OR play a valid <span class="text-white font-bold">Poker Combo</span> (Pair, Trips, Quads, 3+ Straight, 3+ Flush, Full House, or Straight Flush) where at least one card matches the top card's Rank or Active Suit!</p>
+      <div id="rulesSpecialCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 7: SUIT CHOOSER (WHEN PLAYING ANY SPECIAL CARD)                 -->
+  <!-- ===================================================================== -->
+  <div id="modalSuitPicker" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border-2 border-amber-400 shadow-2xl p-5 text-center space-y-4">
+      <h3 class="font-display text-lg font-black text-amber-300">DECLARE ACTIVE SUIT</h3>
+      <p class="text-xs text-slate-300">Choose the suit the next player must match:</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-action="pick-suit" data-suit="Spades" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-lg font-black text-white">♠ Spades</button>
+        <button data-action="pick-suit" data-suit="Hearts" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-rose-500/50 text-lg font-black text-rose-400">♥ Hearts</button>
+        <button data-action="pick-suit" data-suit="Diamonds" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-rose-500/50 text-lg font-black text-rose-400">♦ Diamonds</button>
+        <button data-action="pick-suit" data-suit="Clubs" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-lg font-black text-white">♣ Clubs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 8: MATCH RESULTS & REWARDS                                      -->
+  <!-- ===================================================================== -->
+  <div id="modalResults" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border-2 border-amber-400 shadow-2xl p-6 text-center space-y-4">
+      <div id="resTrophyIcon" class="text-5xl">🏆</div>
+      <h2 id="resTitle" class="font-display text-2xl font-black text-amber-300">VICTORY!</h2>
+      <p id="resSubtitle" class="text-xs sm:text-sm text-slate-300">You shed your entire hand!</p>
+
+      <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs sm:text-sm font-bold">
+        <div class="flex justify-between"><span class="text-slate-400">Gold Earned:</span><span id="resGold" class="text-amber-300">+80 🪙</span></div>
+        <div id="resSeasonalRow" class="hidden flex justify-between"><span class="text-slate-400">Holiday Bonus:</span><span id="resSeasonal" class="text-emerald-300">+25 🍬</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">ELO Rating Change:</span><span id="resElo" class="text-sky-300">+24 ELO</span></div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button data-action="play-again" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg">
+          🔄 Play Again
+        </button>
+        <button data-action="open-lobby" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700">
+          🎮 Lobby
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS, SPECIAL CARDS CATALOG & SEASONAL ENGINE
+      // =========================================================================
+      const STORAGE_KEY = 'eps_v4_save_data';
+      const OWNER_LOCK_KEY = 'eps_v4_gilbert_owner_lock';
+      const EXACT_ADMIN_NAME = 'Gilbert!';
+
+      const SUITS = ['Spades', 'Hearts', 'Diamonds', 'Clubs'];
+      const SUIT_SYMBOL = { Spades: '♠', Hearts: '♥', Diamonds: '♦', Clubs: '♣' };
+      const SUIT_COLOR = { Spades: 'text-slate-900', Hearts: 'text-rose-600', Diamonds: 'text-rose-600', Clubs: 'text-slate-900' };
+
+      const RANKS = [
+        { label: '2', val: 2 }, { label: '3', val: 3 }, { label: '4', val: 4 },
+        { label: '5', val: 5 }, { label: '6', val: 6 }, { label: '7', val: 7 },
+        { label: '8', val: 8 }, { label: '9', val: 9 }, { label: '10', val: 10 },
+        { label: 'J', val: 11 }, { label: 'Q', val: 12 }, { label: 'K', val: 13 },
+        { label: 'A', val: 14 }
+      ];
+
+      // 29 Total Special Cards: 22 Nuanced Abilities + 7 Classic Elementals (with subtle understated Easter eggs)
+      const SPECIAL_CARDS_CATALOG = {
+        // 22 Nuanced Elemental & Arcana Abilities
+        ChronoDial: {
+          key: 'ChronoDial',
+          category: 'relic',
+          name: 'Chrono Dial',
+          subtitle: 'Time / Arcane',
+          icon: '⏳',
+          tag: 'TIME HALT',
+          price: 180,
+          color: '#6366f1',
+          quote: '“Nine ticks is plenty.”',
+          desc: 'Halts turn flow for 1 full round so every opponent skips their next turn.'
+        },
+        AshDetonator: {
+          key: 'AshDetonator',
+          category: 'relic',
+          name: 'Ash Detonator',
+          subtitle: 'Fire / Time',
+          icon: '💣',
+          tag: 'PILE TRAP',
+          price: 165,
+          color: '#f43f5e',
+          quote: '“A silent spark left behind.”',
+          desc: 'Arms a hidden ember on the discard pile; the next opponent to play draws +3 and rewinds the pile.'
+        },
+        AmberSap: {
+          key: 'AmberSap',
+          category: 'relic',
+          name: 'Amber Sap',
+          subtitle: 'Nature / Earth',
+          icon: '🐞',
+          tag: 'TRANSMUTE',
+          price: 170,
+          color: '#eab308',
+          quote: '“Quiet warmth wakes dormant roots.”',
+          desc: 'Transmutes up to 2 low cards (2–5) in your hand into copies of your highest-rank card.'
+        },
+        ForesightVeil: {
+          key: 'ForesightVeil',
+          category: 'relic',
+          name: 'Foresight Veil',
+          subtitle: 'Time / Wind',
+          icon: '⏱️',
+          tag: 'FORESIGHT',
+          price: 155,
+          color: '#dc2626',
+          quote: '“Seen half a heartbeat early.”',
+          desc: 'Skips the next opponent\'s turn and lets you claim the highest card from the top 3 of the deck.'
+        },
+        SeamSever: {
+          key: 'SeamSever',
+          category: 'relic',
+          name: 'Seam Sever',
+          subtitle: 'Void / Shadow',
+          icon: '🤐',
+          tag: 'FUSION SHED',
+          price: 165,
+          color: '#3b82f6',
+          quote: '“Parting ways with dead weight.”',
+          desc: 'Fuses and sheds your 2 lowest unmatched cards alongside this card.'
+        },
+        ZenithTide: {
+          key: 'ZenithTide',
+          category: 'relic',
+          name: 'Zenith Tide',
+          subtitle: 'Gravity / Water',
+          icon: '🌌',
+          tag: 'ACCELERATE',
+          price: 185,
+          color: '#8b5cf6',
+          quote: '“When the tide crests, everything falls.”',
+          desc: 'Accelerates the table—every player discards their highest card and turn order reverses.'
+        },
+        QuietHorizon: {
+          key: 'QuietHorizon',
+          category: 'relic',
+          name: 'Quiet Horizon',
+          subtitle: 'Void / Frost',
+          icon: '💠',
+          tag: 'SILENCE 1R',
+          price: 175,
+          color: '#0284c7',
+          quote: '“Stillness stretched across a split second.”',
+          desc: 'Seals all opponents from playing Special Cards for 1 round while you draw 1 card.'
+        },
+        GambitCoin: {
+          key: 'GambitCoin',
+          category: 'relic',
+          name: 'Gambit Coin',
+          subtitle: 'Metal / Arcane',
+          icon: '🪙',
+          tag: 'HAND SWAP',
+          price: 180,
+          color: '#ca8a04',
+          quote: '“Heads you lose, tails I take the table.”',
+          desc: 'Swaps your entire hand with the opponent holding the fewest cards if they hold 2 or fewer.'
+        },
+        ObsidianMirror: {
+          key: 'ObsidianMirror',
+          category: 'relic',
+          name: 'Obsidian Mirror',
+          subtitle: 'Earth / Shadow',
+          icon: '🪞',
+          tag: 'MIMIC TOP',
+          price: 160,
+          color: '#64748b',
+          quote: '“Even reflection carries weight.”',
+          desc: 'Copies the exact rank, suit, or special effect of the previous card on the discard pile.'
+        },
+        MagmaCore: {
+          key: 'MagmaCore',
+          category: 'relic',
+          name: 'Magma Core',
+          subtitle: 'Fire / Earth',
+          icon: '🌋',
+          tag: 'ANY RANK +1',
+          price: 150,
+          color: '#ea580c',
+          quote: '“Pressure builds beneath the crust.”',
+          desc: 'Scorches the pile to allow Any Rank next turn and forces the next player to draw +1.'
+        },
+        MirageMist: {
+          key: 'MirageMist',
+          category: 'relic',
+          name: 'Mirage Mist',
+          subtitle: 'Water / Wind',
+          icon: '🌫️',
+          tag: 'SCRAMBLE',
+          price: 145,
+          color: '#14b8a6',
+          quote: '“Hard to hit what isn\'t really there.”',
+          desc: 'Shrouds your hand count for 1 round and forces opponents to cycle 1 random card into the deck.'
+        },
+        StaticSurge: {
+          key: 'StaticSurge',
+          category: 'relic',
+          name: 'Static Surge',
+          subtitle: 'Storm / Metal',
+          icon: '⚡',
+          tag: 'CHAIN +1',
+          price: 160,
+          color: '#eab308',
+          quote: '“Always takes the path of least resistance.”',
+          desc: 'Chains lightning across every opponent holding 5+ cards, dealing +1 draw to each.'
+        },
+        GravityWell: {
+          key: 'GravityWell',
+          category: 'relic',
+          name: 'Gravity Well',
+          subtitle: 'Void / Earth',
+          icon: '🌑',
+          tag: 'SINK LOW',
+          price: 155,
+          color: '#7c3aed',
+          quote: '“Heavy things sink together.”',
+          desc: 'Pulls the lowest-rank card out of every opponent\'s hand into the discard pile, while you draw +1.'
+        },
+        FrostbiteRing: {
+          key: 'FrostbiteRing',
+          category: 'relic',
+          name: 'Frostbite Ring',
+          subtitle: 'Ice / Water',
+          icon: '❄️',
+          tag: 'SUIT LOCK',
+          price: 150,
+          color: '#0ea5e9',
+          quote: '“A chill that lingers past dawn.”',
+          desc: 'Locks the declared suit for 2 full rounds and freezes the next player\'s combo ability.'
+        },
+        SolarFlare: {
+          key: 'SolarFlare',
+          category: 'relic',
+          name: 'Solar Flare',
+          subtitle: 'Fire / Light',
+          icon: '☀️',
+          tag: 'PURGE & LEAD',
+          price: 175,
+          color: '#f59e0b',
+          quote: '“Blinding noon leaves no shadows.”',
+          desc: 'Clears the discard pile out of play and grants you an immediate bonus turn.'
+        },
+        BriarSnare: {
+          key: 'BriarSnare',
+          category: 'relic',
+          name: 'Briar Snare',
+          subtitle: 'Nature / Poison',
+          icon: '🌿',
+          tag: 'ROOT 1-CARD',
+          price: 140,
+          color: '#16a34a',
+          quote: '“Patience tangles the hasty.”',
+          desc: 'Roots the next opponent so they can only play single cards (no combos) on their turn.'
+        },
+        QuartzPrism: {
+          key: 'QuartzPrism',
+          category: 'relic',
+          name: 'Quartz Prism',
+          subtitle: 'Earth / Light',
+          icon: '💎',
+          tag: 'SPLIT PAIR',
+          price: 155,
+          color: '#d946ef',
+          quote: '“One beam enters, two emerge.”',
+          desc: 'Splits your highest card into a matching Pair of middle-rank 8s for instant combo setup.'
+        },
+        GaleFeather: {
+          key: 'GaleFeather',
+          category: 'relic',
+          name: 'Gale Feather',
+          subtitle: 'Wind / Light',
+          icon: '🪶',
+          tag: 'SLIP SHED',
+          price: 165,
+          color: '#2dd4bf',
+          quote: '“Lighter than a whisper on the ridge.”',
+          desc: 'Lets you automatically shed 1 extra card matching your declared suit right after playing.'
+        },
+        CinderPact: {
+          key: 'CinderPact',
+          category: 'relic',
+          name: 'Cinder Pact',
+          subtitle: 'Fire / Shadow',
+          icon: '🕯️',
+          tag: 'TRADE ASH',
+          price: 145,
+          color: '#ef4444',
+          quote: '“Nothing gained without feeding the flame.”',
+          desc: 'Discards your highest dead-weight card right now while you and the next opponent both draw 1.'
+        },
+        TidalUndertow: {
+          key: 'TidalUndertow',
+          category: 'relic',
+          name: 'Tidal Undertow',
+          subtitle: 'Water / Gravity',
+          icon: '🌊',
+          tag: 'UNDERTOW',
+          price: 150,
+          color: '#0284c7',
+          quote: '“What washes ashore rarely stays.”',
+          desc: 'Reverses turn order and swaps the top discard card with a random card from the next opponent.'
+        },
+        IronBastion: {
+          key: 'IronBastion',
+          category: 'relic',
+          name: 'Iron Bastion',
+          subtitle: 'Metal / Earth',
+          icon: '🛡️',
+          tag: 'REFLECT 1R',
+          price: 170,
+          color: '#9ca3af',
+          quote: '“Unmoved by wind or spark.”',
+          desc: 'Grants a 1-round shield that reflects any opponent\'s Special Card draw/steal penalty back at them.'
+        },
+        AstralCompass: {
+          key: 'AstralCompass',
+          category: 'relic',
+          name: 'Astral Compass',
+          subtitle: 'Void / Light',
+          icon: '🧭',
+          tag: 'SCOUT +1',
+          price: 140,
+          color: '#38bdf8',
+          quote: '“True north isn\'t always on the map.”',
+          desc: 'Reveals the next opponent\'s highest card in the ticker, lets you pick any suit, and draws 1.'
+        },
+
+        // 7 Classic Elemental Cards
+        Fire: {
+          key: 'Fire',
+          category: 'elemental',
+          name: 'Fire',
+          subtitle: 'Classic Element',
+          icon: '🔥',
+          tag: 'BURN +1',
+          price: 90,
+          color: '#f97316',
+          quote: '“A fleeting spark against the fading dark.”',
+          desc: 'Incinerates 1 lowest-rank card from your hand and singes the next opponent (+1 draw).'
+        },
+        Ice: {
+          key: 'Ice',
+          category: 'elemental',
+          name: 'Ice',
+          subtitle: 'Classic Element',
+          icon: '❄️',
+          tag: 'FREEZE',
+          price: 90,
+          color: '#38bdf8',
+          quote: '“Stillness settles over the board.”',
+          desc: 'Freezes the next player—they can only play 1 single card (no combos) on their turn.'
+        },
+        Poison: {
+          key: 'Poison',
+          category: 'elemental',
+          name: 'Poison',
+          subtitle: 'Classic Element',
+          icon: '🧪',
+          tag: 'DRAW +2',
+          price: 95,
+          color: '#22c55e',
+          quote: '“Pale essence distilled from deep caverns.”',
+          desc: 'Venomous splash forces the next player to draw 2 cards immediately.'
+        },
+        Shadow: {
+          key: 'Shadow',
+          category: 'elemental',
+          name: 'Shadow',
+          subtitle: 'Classic Element',
+          icon: '🌑',
+          tag: 'STEAL 1',
+          price: 100,
+          color: '#a855f7',
+          quote: '“Slips unseen past every guard.”',
+          desc: 'Slips into the shadows to steal 1 random card from the next player\'s hand.'
+        },
+        Wind: {
+          key: 'Wind',
+          category: 'elemental',
+          name: 'Wind',
+          subtitle: 'Classic Element',
+          icon: '🌪️',
+          tag: 'REVERSE',
+          price: 95,
+          color: '#2dd4bf',
+          quote: '“Three notes carried on a shifting breeze.”',
+          desc: 'Reverses turn direction and swaps 1 random card with the next player.'
+        },
+        Lightning: {
+          key: 'Lightning',
+          category: 'elemental',
+          name: 'Lightning',
+          subtitle: 'Classic Element',
+          icon: '⚡',
+          tag: 'EXTRA TURN',
+          price: 120,
+          color: '#facc15',
+          quote: '“One flash, twice the speed.”',
+          desc: 'Strikes with pure speed, granting you an immediate extra turn.'
+        },
+        Charm: {
+          key: 'Charm',
+          category: 'elemental',
+          name: 'Charm',
+          subtitle: 'Classic Element',
+          icon: '💖',
+          tag: 'GIFT 1',
+          price: 105,
+          color: '#f472b6',
+          quote: '“Something of equal value must be given.”',
+          desc: 'Charms the next opponent into taking 1 card from your hand.'
+        }
+      };
+
+      const CLASSIC_ELEMENT_KEYS = ['Fire', 'Ice', 'Poison', 'Shadow', 'Wind', 'Lightning', 'Charm'];
+      const RELIC_ABILITY_KEYS = Object.keys(SPECIAL_CARDS_CATALOG).filter(k => SPECIAL_CARDS_CATALOG[k].category === 'relic');
+
+      const THEMES = [
+        { id: 'emerald', name: 'Emerald Royal', cost: 0, currency: 'gold', desc: 'Classic casino emerald felt' },
+        { id: 'obsidian', name: 'Obsidian Gold', cost: 140, currency: 'gold', desc: 'Midnight black & gilded gold' },
+        { id: 'arcane', name: 'Arcane Sanctum', cost: 200, currency: 'gold', desc: 'Deep royal violet aura' },
+        { id: 'sakura', name: 'Sakura Twilight', cost: 240, currency: 'gold', desc: 'Crimson blossom dusk' },
+        { id: 'cyber', name: 'Cyber Neon', cost: 280, currency: 'gold', desc: 'Electric cyan & deep navy' },
+        { id: 'frost', name: 'North Pole Frost', cost: 40, currency: 'seasonal', season: 'christmas', desc: 'Limited Christmas Winter Felt' }
+      ];
+
+      const SLEEVES = [
+        { id: 'astral', name: 'Astral Slate', cost: 0, currency: 'gold', desc: 'Standard silver-slate weave' },
+        { id: 'crimson', name: 'Royal Crimson', cost: 110, currency: 'gold', desc: 'Ruby red with gold trim' },
+        { id: 'dragon', name: 'Dragon Obsidian', cost: 170, currency: 'gold', desc: 'Forged dark scales' },
+        { id: 'holo', name: 'Prismatic Holo', cost: 230, currency: 'gold', desc: 'Iridescent spectrum sheen' },
+        { id: 'festive', name: 'Yuletide Wrap', cost: 35, currency: 'seasonal', season: 'christmas', desc: 'Limited Christmas Holiday Sleeve' }
+      ];
+
+      const HOLIDAY_EVENTS = {
+        none: { id: 'none', name: 'Standard Season', icon: '🪙', currencyName: 'Gold', badge: '' },
+        christmas: { id: 'christmas', name: 'Christmas', icon: '🍬', currencyName: 'Candy Canes', badge: '🎄 Christmas' },
+        easter: { id: 'easter', name: 'Easter', icon: '🥚', currencyName: 'Easter Eggs', badge: '🥚 Easter' },
+        summer: { id: 'summer', name: 'Summer', icon: '☀️', currencyName: 'Sunshine', badge: '☀️ Summer' },
+        halloween: { id: 'halloween', name: 'Halloween', icon: '🎃', currencyName: 'Spooky Candy', badge: '🎃 Halloween' }
+      };
+
+      const BOT_NAMES = ['Aurelia', 'Kael', 'Vesper', 'Orion', 'Lyra', 'Dante', 'Sora', 'Nyx', 'Rowan'];
+
+      // =========================================================================
+      // 2. PERSISTENT STATE & DEVICE SECURITY
+      // =========================================================================
+      function generateDeviceKey() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = 'DEV-';
+        for (let i = 0; i < 8; i++) {
+          if (i === 4) out += '-';
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+
+      function createDefaultProfile(name) {
+        return {
+          id: 'prof_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+          name: name || 'Player',
+          elo: 1000,
+          wins: 0,
+          losses: 0,
+          gold: 200,
+          seasonal: { christmas: 0, easter: 0, summer: 0, halloween: 0 },
+          unlockedThemes: ['emerald'],
+          unlockedSleeves: ['astral'],
+          unlockedSpecials: [],
+          equippedLoadout: [],
+          equippedTheme: 'emerald',
+          equippedSleeve: 'astral'
+        };
+      }
+
+      let saveState = loadSaveState();
+
+      function loadSaveState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+              parsed.profiles.forEach(p => {
+                if (!Array.isArray(p.unlockedSpecials)) p.unlockedSpecials = [];
+                if (!Array.isArray(p.equippedLoadout)) p.equippedLoadout = [];
+                if (!p.seasonal) p.seasonal = { christmas: 0, easter: 0, summer: 0, halloween: 0 };
+              });
+              return parsed;
+            }
+          }
+        } catch (e) {
+          console.warn('Save load fallback:', e);
+        }
+        const first = createDefaultProfile('Player');
+        const initial = {
+          deviceKey: generateDeviceKey(),
+          activeProfileId: first.id,
+          profiles: [first],
+          adminEventOverride: 'auto',
+          firebaseUrl: ''
+        };
+        saveToDisk(initial);
+        return initial;
+      }
+
+      function saveToDisk(stateObj = saveState) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stateObj));
+        } catch (e) {
+          console.warn('Save write error:', e);
+        }
+      }
+
+      function getActiveProfile() {
+        let prof = saveState.profiles.find(p => p.id === saveState.activeProfileId);
+        if (!prof) {
+          prof = saveState.profiles[0];
+          saveState.activeProfileId = prof.id;
+        }
+        return prof;
+      }
+
+      // First-Claim "Gilbert!" Device Lock
+      function getOwnerLock() {
+        try {
+          const raw = localStorage.getItem(OWNER_LOCK_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setOwnerLock(lockObj) {
+        try {
+          if (!lockObj) localStorage.removeItem(OWNER_LOCK_KEY);
+          else localStorage.setItem(OWNER_LOCK_KEY, JSON.stringify(lockObj));
+          broadcastMsg({ type: 'owner_lock_sync', lock: lockObj });
+          if (saveState.firebaseUrl) {
+            fetch(saveState.firebaseUrl.replace(/\/$/, '') + '/owner_lock.json', {
+              method: 'PUT',
+              body: JSON.stringify(lockObj)
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function isCurrentUserAdmin() {
+        const prof = getActiveProfile();
+        if (prof.name !== EXACT_ADMIN_NAME) return false;
+        const lock = getOwnerLock();
+        return !!(lock && lock.deviceKey === saveState.deviceKey && lock.claimed === true);
+      }
+
+      function getActiveHoliday() {
+        if (saveState.adminEventOverride && saveState.adminEventOverride !== 'auto') {
+          return HOLIDAY_EVENTS[saveState.adminEventOverride] || HOLIDAY_EVENTS.none;
+        }
+        const now = new Date();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+        if (m === 12) return HOLIDAY_EVENTS.christmas;
+        if ((m === 3 && d >= 20) || (m === 4 && d <= 25)) return HOLIDAY_EVENTS.easter;
+        if (m >= 6 && m <= 8) return HOLIDAY_EVENTS.summer;
+        if ((m === 10 && d >= 15) || (m === 11 && d <= 2)) return HOLIDAY_EVENTS.halloween;
+        return HOLIDAY_EVENTS.none;
+      }
+
+      function getRankTier(elo) {
+        if (elo >= 1800) return { icon: '👑', name: 'Master' };
+        if (elo >= 1550) return { icon: '💎', name: 'Diamond' };
+        if (elo >= 1350) return { icon: '💠', name: 'Platinum' };
+        if (elo >= 1150) return { icon: '🥇', name: 'Gold' };
+        if (elo >= 950) return { icon: '🥈', name: 'Silver' };
+        return { icon: '🥉', name: 'Bronze' };
+      }
+
+      // =========================================================================
+      // 3. CROSS-TAB BROADCAST CHANNEL (PARTY ROOMS & LIVE SYNC)
+      // =========================================================================
+      const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('eps_multiplayer_v4') : null;
+      let partyState = {
+        code: null,
+        hostDevice: null,
+        members: [],
+        chat: []
+      };
+      let queueInterval = null;
+      let queueSeconds = 0;
+
+      function broadcastMsg(payload) {
+        if (channel) {
+          try { channel.postMessage(payload); } catch (e) {}
+        }
+      }
+
+      if (channel) {
+        channel.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || !msg.type) return;
+
+          if (msg.type === 'owner_lock_sync') {
+            if (msg.lock) localStorage.setItem(OWNER_LOCK_KEY, JSON.stringify(msg.lock));
+            else localStorage.removeItem(OWNER_LOCK_KEY);
+            syncHudAndTheme();
+          } else if (msg.type === 'party_join_req' && partyState.code && msg.code === partyState.code && partyState.hostDevice === saveState.deviceKey) {
+            if (partyState.members.length < 10 && !partyState.members.some(m => m.id === msg.member.id)) {
+              partyState.members.push(msg.member);
+              partyState.chat.push({ sender: 'System', text: `${msg.member.name} joined the party!` });
+              broadcastMsg({ type: 'party_sync', party: partyState });
+              renderPartyUI();
+            }
+          } else if (msg.type === 'party_sync' && partyState.code && msg.party.code === partyState.code) {
+            partyState = msg.party;
+            renderPartyUI();
+          } else if (msg.type === 'party_chat' && partyState.code && msg.code === partyState.code) {
+            partyState.chat.push(msg.entry);
+            renderPartyUI();
+          } else if (msg.type === 'party_start' && partyState.code && msg.code === partyState.code) {
+            closeAllModals();
+            startMatchFromPlayers(msg.players, msg.isRanked);
+          }
+        };
+      }
+
+      // =========================================================================
+      // 4. PARTICLE FX & SUBTLE SOUND SYNTHESIS
+      // =========================================================================
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let particles = [];
+
+      function resizeFxCanvas() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeFxCanvas);
+      resizeFxCanvas();
+
+      function spawnBurst(color, count = 28) {
+        const cx = fxCanvas.width / 2;
+        const cy = fxCanvas.height / 2;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 2.5 + Math.random() * 6;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 3 + Math.random() * 4,
+            color,
+            alpha: 1,
+            ambient: false
+          });
+        }
+      }
+
+      function flashScreenTint(hexColor) {
+        const el = document.getElementById('screenTint');
+        el.style.background = `radial-gradient(circle at center, ${hexColor}44 0%, transparent 72%)`;
+        el.style.opacity = '1';
+        setTimeout(() => { el.style.opacity = '0'; }, 420);
+      }
+
+      function animateParticles() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        const hol = getActiveHoliday();
+        if (hol.id !== 'none' && particles.length < 36 && Math.random() < 0.16) {
+          const glyph = hol.id === 'christmas' ? '❄' : hol.id === 'easter' ? '🥚' : hol.id === 'summer' ? '✨' : '🎃';
+          particles.push({
+            x: Math.random() * fxCanvas.width,
+            y: -16,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: 0.8 + Math.random() * 1.1,
+            glyph,
+            alpha: 0.55,
+            ambient: true
+          });
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.ambient) {
+            fxCtx.save();
+            fxCtx.globalAlpha = p.alpha;
+            fxCtx.font = '14px sans-serif';
+            fxCtx.fillText(p.glyph, p.x, p.y);
+            fxCtx.restore();
+            if (p.y > fxCanvas.height + 20) particles.splice(i, 1);
+          } else {
+            p.alpha -= 0.025;
+            p.vx *= 0.96;
+            p.vy *= 0.96;
+            if (p.alpha <= 0) {
+              particles.splice(i, 1);
+            } else {
+              fxCtx.save();
+              fxCtx.globalAlpha = p.alpha;
+              fxCtx.fillStyle = p.color;
+              fxCtx.beginPath();
+              fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              fxCtx.fill();
+              fxCtx.restore();
+            }
+          }
+        }
+        requestAnimationFrame(animateParticles);
+      }
+      requestAnimationFrame(animateParticles);
+
+      let audioCtx = null;
+      function playTone(freq = 440, type = 'sine', dur = 0.09) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 5. CORE GAME ENGINE (66/132 CARDS, POKER COMBOS & SPECIAL EFFECTS)
+      // =========================================================================
+      let game = {
+        active: false,
+        isRanked: true,
+        players: [],
+        deck: [],
+        discard: [],
+        activeSuit: 'Spades',
+        anyRankNext: false,
+        suitLockTurns: 0,
+        turnIdx: 0,
+        direction: 1, // 1 = Clockwise, -1 = Counter-Clockwise
+        selectedIds: new Set(),
+        pendingSuitCardIds: null,
+        bombArmedBy: null,
+        domainLockedBy: null,
+        domainRoundsLeft: 0,
+        botTimer: null
+      };
+
+      function buildDeck(playerCount) {
+        const copies = playerCount >= 7 ? 2 : 1;
+        const cards = [];
+        let uid = 1;
+
+        for (let c = 0; c < copies; c++) {
+          // 52 Standard Cards
+          for (const suit of SUITS) {
+            for (const r of RANKS) {
+              cards.push({
+                id: 'c_' + (uid++),
+                kind: 'standard',
+                suit,
+                rank: r.label,
+                val: r.val
+              });
+            }
+          }
+          // 14 Classic Elemental Cards (2 of each of the 7 elements)
+          for (const elKey of CLASSIC_ELEMENT_KEYS) {
+            for (let k = 0; k < 2; k++) {
+              cards.push({
+                id: 'c_' + (uid++),
+                kind: 'special',
+                specialKey: elKey,
+                suit: 'Wild',
+                rank: elKey,
+                val: 15
+              });
+            }
+          }
+        }
+        return shuffle(cards);
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function drawFromDeck(count = 1) {
+        const out = [];
+        for (let i = 0; i < count; i++) {
+          if (game.deck.length === 0) {
+            if (game.discard.length <= 1) break;
+            const top = game.discard.pop();
+            game.deck = shuffle(game.discard);
+            game.discard = [top];
+            showToast('Deck reshuffled from discard pile!');
+          }
+          if (game.deck.length > 0) out.push(game.deck.pop());
+        }
+        return out;
+      }
+
+      function evaluatePokerCombo(cards) {
+        if (!cards || cards.length === 0) return null;
+        if (cards.length === 1) {
+          const c = cards[0];
+          if (c.kind === 'special') {
+            const meta = SPECIAL_CARDS_CATALOG[c.specialKey];
+            return { type: 'Special', label: `${meta.icon} ${meta.name}`, cards };
+          }
+          return { type: 'Single', label: `${c.rank}${SUIT_SYMBOL[c.suit]}`, cards };
+        }
+
+        // Standard cards only for multi-card Poker combos
+        if (cards.some(c => c.kind !== 'standard')) return null;
+
+        const sorted = cards.slice().sort((a, b) => a.val - b.val);
+        const allSameRank = sorted.every(c => c.val === sorted[0].val);
+        if (allSameRank) {
+          if (sorted.length === 2) return { type: 'Pair', label: `Pair of ${sorted[0].rank}s`, cards: sorted };
+          if (sorted.length === 3) return { type: 'Trips', label: `Three ${sorted[0].rank}s`, cards: sorted };
+          if (sorted.length >= 4) return { type: 'Quads', label: `Four ${sorted[0].rank}s`, cards: sorted };
+        }
+
+        // Full House (3 of one rank + 2 of another rank)
+        if (sorted.length === 5) {
+          const counts = {};
+          sorted.forEach(c => { counts[c.val] = (counts[c.val] || 0) + 1; });
+          const vals = Object.values(counts).sort((a, b) => b - a);
+          if (vals[0] === 3 && vals[1] === 2) {
+            return { type: 'FullHouse', label: 'Full House', cards: sorted };
+          }
+        }
+
+        if (sorted.length >= 3) {
+          const allSameSuit = sorted.every(c => c.suit === sorted[0].suit);
+          let isStraight = true;
+          for (let i = 1; i < sorted.length; i++) {
+            if (sorted[i].val !== sorted[i - 1].val + 1) {
+              isStraight = false;
+              break;
+            }
+          }
+          if (isStraight && allSameSuit) return { type: 'StraightFlush', label: `${sorted.length}-Card Straight Flush`, cards: sorted };
+          if (isStraight) return { type: 'Straight', label: `${sorted.length}-Card Straight`, cards: sorted };
+          if (allSameSuit) return { type: 'Flush', label: `${sorted.length}-Card Flush (${SUIT_SYMBOL[sorted[0].suit]})`, cards: sorted };
+        }
+
+        return null;
+      }
+
+      function isPlayLegal(cards, player) {
+        if (!cards || cards.length === 0) return false;
+        if (player.frozenTurns > 0 && cards.length > 1) return false;
+
+        const combo = evaluatePokerCombo(cards);
+        if (!combo) return false;
+        if (combo.type === 'Special') {
+          if (game.domainLockedBy && game.domainLockedBy !== player.id && game.domainRoundsLeft > 0) {
+            return false;
+          }
+          return true;
+        }
+
+        if (game.anyRankNext) return true;
+
+        const top = game.discard[game.discard.length - 1];
+        if (!top) return true;
+
+        return cards.some(c => c.suit === game.activeSuit || (top.kind === 'standard' && c.val === top.val));
+      }
+
+      function findAllValidCombos(hand, player) {
+        const results = [];
+        if (player.frozenTurns > 0) return results;
+        const std = hand.filter(c => c.kind === 'standard');
+
+        // Group by rank for Pairs / Trips / Quads
+        const byVal = {};
+        std.forEach(c => {
+          byVal[c.val] = byVal[c.val] || [];
+          byVal[c.val].push(c);
+        });
+        Object.values(byVal).forEach(grp => {
+          if (grp.length >= 2) {
+            const sub = grp.slice(0, Math.min(4, grp.length));
+            if (isPlayLegal(sub, player)) {
+              const ev = evaluatePokerCombo(sub);
+              if (ev) results.push(ev);
+            }
+          }
+        });
+
+        // Group by suit for Flushes (3 to 5 cards)
+        const bySuit = {};
+        std.forEach(c => {
+          bySuit[c.suit] = bySuit[c.suit] || [];
+          bySuit[c.suit].push(c);
+        });
+        Object.values(bySuit).forEach(grp => {
+          if (grp.length >= 3) {
+            const sorted = grp.slice().sort((a, b) => a.val - b.val).slice(0, 5);
+            if (isPlayLegal(sorted, player)) {
+              const ev = evaluatePokerCombo(sorted);
+              if (ev) results.push(ev);
+            }
+          }
+        });
+
+        // Straights (3+ consecutive unique ranks)
+        const uniqueByVal = Object.values(byVal).map(g => g[0]).sort((a, b) => a.val - b.val);
+        for (let i = 0; i < uniqueByVal.length; i++) {
+          const run = [uniqueByVal[i]];
+          for (let j = i + 1; j < uniqueByVal.length; j++) {
+            if (uniqueByVal[j].val === run[run.length - 1].val + 1) {
+              run.push(uniqueByVal[j]);
+              if (run.length >= 3 && run.length <= 5 && isPlayLegal(run, player)) {
+                const ev = evaluatePokerCombo(run);
+                if (ev) results.push(ev);
+              }
+            } else {
+              break;
+            }
+          }
+        }
+
+        // Deduplicate by label
+        const seen = new Set();
+        return results.filter(r => {
+          if (seen.has(r.label)) return false;
+          seen.add(r.label);
+          return true;
+        }).slice(0, 4);
+      }
+
+      function startMatchFromPlayers(playerList, isRanked) {
+        if (game.botTimer) clearTimeout(game.botTimer);
+        const prof = getActiveProfile();
+
+        game.active = true;
+        game.isRanked = !!isRanked;
+        game.players = playerList.map((p) => ({
+          id: p.id,
+          name: p.name,
+          isHuman: !!p.isHuman,
+          elo: p.elo || 1000,
+          hand: [],
+          frozenTurns: 0,
+          skipTurns: 0,
+          shieldTurns: 0,
+          shroudTurns: 0
+        }));
+        game.deck = buildDeck(game.players.length);
+        game.discard = [];
+        game.turnIdx = 0;
+        game.direction = 1;
+        game.anyRankNext = false;
+        game.suitLockTurns = 0;
+        game.selectedIds.clear();
+        game.pendingSuitCardIds = null;
+        game.bombArmedBy = null;
+        game.domainLockedBy = null;
+        game.domainRoundsLeft = 0;
+
+        // Deal 7 cards each
+        game.players.forEach(p => {
+          p.hand = drawFromDeck(7);
+        });
+
+        // Inject Human's Equipped Permanent Starting Loadout (up to 3 cards)
+        const human = game.players.find(p => p.isHuman);
+        if (human && Array.isArray(prof.equippedLoadout) && prof.equippedLoadout.length > 0) {
+          prof.equippedLoadout.slice(0, 3).forEach((sKey, i) => {
+            if (SPECIAL_CARDS_CATALOG[sKey]) {
+              human.hand[i] = {
+                id: 'loadout_' + i + '_' + Date.now(),
+                kind: 'special',
+                specialKey: sKey,
+                suit: 'Wild',
+                rank: sKey,
+                val: 15
+              };
+            }
+          });
+        }
+
+        // Flip starting standard card
+        let starter = drawFromDeck(1)[0];
+        while (starter && starter.kind !== 'standard' && game.deck.length > 0) {
+          game.deck.unshift(starter);
+          starter = drawFromDeck(1)[0];
+        }
+        if (!starter) starter = { id: 'start_0', kind: 'standard', suit: 'Spades', rank: '7', val: 7 };
+        game.discard.push(starter);
+        game.activeSuit = starter.suit;
+
+        setTicker(`Match started! Match ${starter.rank} or ${SUIT_SYMBOL[game.activeSuit]} ${game.activeSuit}.`);
+        renderAll();
+        scheduleNextTurnIfBot();
+      }
+
+      function getNextPlayerIndex(fromIdx = game.turnIdx, steps = 1) {
+        const n = game.players.length;
+        return (fromIdx + game.direction * steps + n * 10) % n;
+      }
+
+      function executePlay(playerIdx, cardIds, chosenSuit = null) {
+        const player = game.players[playerIdx];
+        if (!player) return;
+
+        const cards = cardIds.map(id => player.hand.find(c => c.id === id)).filter(Boolean);
+        if (!isPlayLegal(cards, player)) return;
+
+        const isSpecial = cards.length === 1 && cards[0].kind === 'special';
+        if (isSpecial && !chosenSuit) {
+          if (game.suitLockTurns > 0) {
+            chosenSuit = game.activeSuit;
+          } else if (player.isHuman) {
+            game.pendingSuitCardIds = cardIds;
+            openModal('modalSuitPicker');
+            return;
+          } else {
+            const counts = { Spades: 0, Hearts: 0, Diamonds: 0, Clubs: 0 };
+            player.hand.forEach(c => { if (counts[c.suit] !== undefined) counts[c.suit]++; });
+            chosenSuit = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+          }
+        }
+
+        // Check if Ash Detonator trap was armed by another player
+        const prevTop = game.discard[game.discard.length - 1];
+        if (game.bombArmedBy && game.bombArmedBy !== player.id) {
+          game.bombArmedBy = null;
+          const penalty = drawFromDeck(3);
+          player.hand.push(...penalty);
+          spawnBurst('#f43f5e', 34);
+          flashScreenTint('#f43f5e');
+          playTone(130, 'sawtooth', 0.25);
+          showToast(`💣 Ash Detonator triggered! ${player.name} drew +3 cards!`);
+          if (prevTop) {
+            game.discard = [prevTop];
+            if (prevTop.suit !== 'Wild') game.activeSuit = prevTop.suit;
+          }
+          player.hand = player.hand.filter(c => !cardIds.includes(c.id));
+          if (player.isHuman) game.selectedIds.clear();
+          advanceTurn(1);
+          return;
+        }
+
+        // Remove played cards from player's hand & place on discard
+        player.hand = player.hand.filter(c => !cardIds.includes(c.id));
+        if (player.isHuman) game.selectedIds.clear();
+        game.anyRankNext = false;
+
+        const combo = evaluatePokerCombo(cards);
+        cards.forEach(c => game.discard.push(c));
+
+        const topCard = cards[cards.length - 1];
+        if (game.suitLockTurns <= 0) {
+          game.activeSuit = isSpecial ? chosenSuit : topCard.suit;
+        }
+
+        if (player.frozenTurns > 0) player.frozenTurns = 0;
+
+        playTone(isSpecial ? 620 : 480, 'triangle', 0.1);
+        let extraTurn = false;
+        let skipSteps = 1;
+        let statusMsg = `${player.name} played ${combo.label}!`;
+
+        // Helper for Iron Bastion reflection
+        const resolveTarget = (rawTarget) => {
+          if (rawTarget && rawTarget.shieldTurns > 0) {
+            rawTarget.shieldTurns = 0;
+            showToast(`🛡️ ${rawTarget.name}'s Iron Bastion reflected the penalty!`);
+            return player;
+          }
+          return rawTarget;
+        };
+
+        // Apply Special Card Nuanced Powers
+        if (isSpecial) {
+          let sKey = topCard.specialKey;
+          if (sKey === 'ObsidianMirror' && prevTop && prevTop.kind === 'special' && prevTop.specialKey !== 'ObsidianMirror') {
+            sKey = prevTop.specialKey;
+          }
+
+          const meta = SPECIAL_CARDS_CATALOG[sKey] || SPECIAL_CARDS_CATALOG.ObsidianMirror;
+          const nextIdx = getNextPlayerIndex(playerIdx, 1);
+          const nextPlayer = game.players[nextIdx];
+
+          spawnBurst(meta.color, 30);
+          flashScreenTint(meta.color);
+
+          if (sKey === 'Fire') {
+            if (player.hand.length > 0) {
+              player.hand.sort((a, b) => a.val - b.val);
+              const burned = player.hand.shift();
+              game.discard.unshift(burned);
+            }
+            const t = resolveTarget(nextPlayer);
+            if (t) t.hand.push(...drawFromDeck(1));
+            statusMsg = `🔥 ${player.name} played Fire (burned 1 & ${t ? t.name + ' +1' : ''}) • ${SUIT_SYMBOL[game.activeSuit]}!`;
+          } else if (sKey === 'Ice' || sKey === 'BriarSnare') {
+            const t = resolveTarget(nextPlayer);
+            if (t) t.frozenTurns = 1;
+            statusMsg = `${meta.icon} ${player.name} played ${meta.name} (${t ? t.name + ' limited to 1 card' : ''}) • ${SUIT_SYMBOL[game.activeSuit]}!`;
+          } else if (sKey === 'Poison') {
+            const t = resolveTarget(nextPlayer);
+            if (t) t.hand.push(...drawFromDeck(2));
+            statusMsg = `🧪 ${player.name} played Poison (${t ? t.name + ' +2 cards' : ''}) • ${SUIT_SYMBOL[game.activeSuit]}!`;
+          } else if (sKey === 'Shadow') {
+            const t = resolveTarget(nextPlayer);
+            if (t && t.hand.length > 0) {
+              const rIdx = Math.floor(Math.random() * t.hand.length);
+              const stolen = t.hand.splice(rIdx, 1)[0];
+              player.hand.push(stolen);
+            }
+            statusMsg = `🌑 ${player.name} played Shadow (stole 1 card) • ${SUIT_SYMBOL[game.activeSuit]}!`;
+          } else if (sKey === 'Wind') {
+            game.direction *= -1;
+            const revTarget = resolveTarget(game.players[getNextPlayerIndex(playerIdx, 1)]);
+            if (revTarget && revTarget.hand.length > 0 && player.hand.length > 0) {
+              const a = Math.floor(Math.random() * player.hand.length);
+              const b = Math.floor(Math.random() * revTarget.hand.length);
+              const temp = player.hand[a];
+              player.hand[a] = revTarget.hand[b];
+              revTarget.hand[b] = temp;
+            }
+            statusMsg = `🌪️ ${player.name} played Wind (reversed order, swapped 1 & ${SUIT_SYMBOL[game.activeSuit]})!`;
+          } else if (sKey === 'Lightning' || sKey === 'SolarFlare') {
+            if (sKey === 'SolarFlare' && game.discard.length > 1) {
+              const kept = game.discard[game.discard.length - 1];
+              game.discard = [kept];
+            }
+            extraTurn = true;
+            statusMsg = `${meta.icon} ${player.name} unleashed ${meta.name} for an immediate extra turn (${SUIT_SYMBOL[game.activeSuit]})!`;
+          } else if (sKey === 'Charm') {
+            if (nextPlayer && player.hand.length > 0) {
+              const gift = player.hand.splice(Math.floor(Math.random() * player.hand.length), 1)[0];
+              nextPlayer.hand.push(gift);
+            }
+            statusMsg = `💖 ${player.name} played Charm (gifted 1 card) • ${SUIT_SYMBOL[game.activeSuit]}!`;
+          } else if (sKey === 'ChronoDial') {
+            game.players.forEach((op, idx) => {
+              if (idx !== playerIdx) op.skipTurns += 1;
+            });
+            extraTurn = true;
+            statusMsg = `⏳ ${player.name} turned the Chrono Dial — all opponents skip 1 turn (${SUIT_SYMBOL[game.activeSuit]})!`;
+          } else if (sKey === 'AshDetonator') {
+            game.bombArmedBy = player.id;
+            statusMsg = `💣 ${player.name} armed an Ash Detonator on the discard pile (${SUIT_SYMBOL[game.activeSuit]})!`;
+          } else if (sKey === 'AmberSap') {
+            const stdCards = player.hand.filter(c => c.kind === 'standard').sort((a, b) => b.val - a.val);
+            if (stdCards.length > 0) {
+              const highest = stdCards[0];
+              let converted = 0;
+              player.hand.forEach(c => {
+                if (converted < 2 && c.kind === 'standard' && c.val <= 5 && c.id !== highest.id) {
+                  c.rank = highest.rank;
+                  c.val = highest.val;
+                  c.suit = highest.suit;
+                  converted++;
+                }
+              });
+              statusMsg = `🐞 ${player.name} used Amber Sap — transmuted ${converted} low card(s) into ${highest.rank}${SUIT_SYMBOL[highest.suit]}!`;
+            }
+          } else if (sKey === 'ForesightVeil') {
+            if (nextPlayer) nextPlayer.skipTurns += 1;
+            const peek = drawFromDeck(3);
+            if (peek.length > 0) {
+              peek.sort((a, b) => b.val - a.val);
+              const best = peek.shift();
+              player.hand.push(best);
+              game.discard.unshift(...peek);
+            }
+            statusMsg = `⏱️ ${player.name} cast Foresight Veil — skipped ${nextPlayer ? nextPlayer.name : 'opponent'} & claimed top deck card!`;
+          } else if (sKey === 'SeamSever') {
+            if (player.hand.length > 0) {
+              player.hand.sort((a, b) => a.val - b.val);
+              const fused = player.hand.splice(0, Math.min(2, player.hand.length));
+              game.discard.unshift(...fused);
+              statusMsg = `🤐 ${player.name} used Seam Sever — shed ${fused.length} extra card(s)!`;
+            }
+          } else if (sKey === 'ZenithTide') {
+            game.direction *= -1;
+            game.players.forEach(pl => {
+              if (pl.hand.length > 1) {
+                pl.hand.sort((a, b) => b.val - a.val);
+                const topDiscard = pl.hand.shift();
+                game.discard.unshift(topDiscard);
+              }
+            });
+            statusMsg = `🌌 ${player.name} invoked Zenith Tide — every player discarded their highest card & order reversed!`;
+          } else if (sKey === 'QuietHorizon') {
+            game.domainLockedBy = player.id;
+            game.domainRoundsLeft = game.players.length;
+            player.hand.push(...drawFromDeck(1));
+            statusMsg = `💠 ${player.name} opened Quiet Horizon — Special Cards sealed for 1 round & drew 1!`;
+          } else if (sKey === 'GambitCoin') {
+            const candidates = game.players
+              .filter(pl => pl.id !== player.id)
+              .sort((a, b) => a.hand.length - b.hand.length);
+            const target = candidates[0];
+            if (target && target.hand.length <= 2) {
+              const tempHand = player.hand;
+              player.hand = target.hand;
+              target.hand = tempHand;
+              statusMsg = `🪙 ${player.name} flipped Gambit Coin — swapped hands with ${target.name} (${player.hand.length} cards)!`;
+            } else {
+              player.hand.push(...drawFromDeck(1));
+              statusMsg = `🪙 ${player.name} flipped Gambit Coin (no opponent ≤ 2 cards; drew 1 & set ${SUIT_SYMBOL[game.activeSuit]})!`;
+            }
+          } else if (sKey === 'ObsidianMirror') {
+            if (prevTop && prevTop.kind === 'standard') {
+              game.activeSuit = prevTop.suit;
+              statusMsg = `🪞 ${player.name} mirrored ${prevTop.rank}${SUIT_SYMBOL[prevTop.suit]}!`;
+            } else {
+              statusMsg = `🪞 ${player.name} invoked Obsidian Mirror (${SUIT_SYMBOL[game.activeSuit]})!`;
+            }
+          } else if (sKey === 'MagmaCore') {
+            game.anyRankNext = true;
+            const t = resolveTarget(nextPlayer);
+            if (t) t.hand.push(...drawFromDeck(1));
+            statusMsg = `🌋 ${player.name} erupted Magma Core — Any Rank playable next & ${t ? t.name + ' +1' : ''}!`;
+          } else if (sKey === 'MirageMist') {
+            player.shroudTurns = game.players.length;
+            game.players.forEach((op, idx) => {
+              if (idx !== playerIdx && op.hand.length > 0) {
+                const r = Math.floor(Math.random() * op.hand.length);
+                const ret = op.hand.splice(r, 1)[0];
+                game.deck.unshift(ret);
+                op.hand.push(...drawFromDeck(1));
+              }
+            });
+            statusMsg = `🌫️ ${player.name} conjured Mirage Mist — shrouded hand count & cycled opponents' cards!`;
+          } else if (sKey === 'StaticSurge') {
+            let zapped = 0;
+            game.players.forEach((op, idx) => {
+              if (idx !== playerIdx && op.hand.length >= 5) {
+                const t = resolveTarget(op);
+                if (t) {
+                  t.hand.push(...drawFromDeck(1));
+                  zapped++;
+                }
+              }
+            });
+            statusMsg = `⚡ ${player.name} unleashed Static Surge — zapped ${zapped} heavy hand(s) for +1 draw!`;
+          } else if (sKey === 'GravityWell') {
+            game.players.forEach((op, idx) => {
+              if (idx !== playerIdx && op.hand.length > 1) {
+                op.hand.sort((a, b) => a.val - b.val);
+                game.discard.unshift(op.hand.shift());
+              }
+            });
+            player.hand.push(...drawFromDeck(1));
+            statusMsg = `🌑 ${player.name} opened Gravity Well — pulled lowest cards from opponents & drew +1!`;
+          } else if (sKey === 'FrostbiteRing') {
+            game.suitLockTurns = game.players.length * 2;
+            const t = resolveTarget(nextPlayer);
+            if (t) t.frozenTurns = 1;
+            statusMsg = `❄️ ${player.name} cast Frostbite Ring — locked ${SUIT_SYMBOL[game.activeSuit]} for 2 rounds!`;
+          } else if (sKey === 'QuartzPrism') {
+            const stdCards = player.hand.filter(c => c.kind === 'standard').sort((a, b) => b.val - a.val);
+            if (stdCards.length > 0) {
+              const targetCard = stdCards[0];
+              player.hand = player.hand.filter(c => c.id !== targetCard.id);
+              player.hand.push(
+                { id: 'qp1_' + Date.now(), kind: 'standard', suit: game.activeSuit, rank: '8', val: 8 },
+                { id: 'qp2_' + Date.now(), kind: 'standard', suit: targetCard.suit, rank: '8', val: 8 }
+              );
+              statusMsg = `💎 ${player.name} refracted ${targetCard.rank}${SUIT_SYMBOL[targetCard.suit]} into a Pair of 8s!`;
+            }
+          } else if (sKey === 'GaleFeather') {
+            const matching = player.hand.filter(c => c.kind === 'standard' && c.suit === game.activeSuit);
+            if (matching.length > 0) {
+              matching.sort((a, b) => a.val - b.val);
+              const shed = matching[0];
+              player.hand = player.hand.filter(c => c.id !== shed.id);
+              game.discard.push(shed);
+              statusMsg = `🪶 ${player.name} rode Gale Feather and slip-shed ${shed.rank}${SUIT_SYMBOL[shed.suit]}!`;
+            } else {
+              statusMsg = `🪶 ${player.name} invoked Gale Feather (${SUIT_SYMBOL[game.activeSuit]})!`;
+            }
+          } else if (sKey === 'CinderPact') {
+            if (player.hand.length > 0) {
+              player.hand.sort((a, b) => b.val - a.val);
+              game.discard.unshift(player.hand.shift());
+            }
+            player.hand.push(...drawFromDeck(1));
+            if (nextPlayer) nextPlayer.hand.push(...drawFromDeck(1));
+            statusMsg = `🕯️ ${player.name} sealed Cinder Pact — traded highest card & both drew 1!`;
+          } else if (sKey === 'TidalUndertow') {
+            game.direction *= -1;
+            const revTarget = resolveTarget(game.players[getNextPlayerIndex(playerIdx, 1)]);
+            if (revTarget && revTarget.hand.length > 0 && game.discard.length > 1) {
+              const r = Math.floor(Math.random() * revTarget.hand.length);
+              const swapped = revTarget.hand.splice(r, 1)[0];
+              const topD = game.discard.pop();
+              revTarget.hand.push(topD);
+              game.discard.push(swapped);
+              if (swapped.suit !== 'Wild' && game.suitLockTurns <= 0) game.activeSuit = swapped.suit;
+            }
+            statusMsg = `🌊 ${player.name} triggered Tidal Undertow — reversed order & swapped top pile card!`;
+          } else if (sKey === 'IronBastion') {
+            player.shieldTurns = game.players.length;
+            statusMsg = `🛡️ ${player.name} raised Iron Bastion (reflects next Special penalty)!`;
+          } else if (sKey === 'AstralCompass') {
+            player.hand.push(...drawFromDeck(1));
+            let scoutNote = '';
+            if (nextPlayer && nextPlayer.hand.length > 0) {
+              const bestOpp = nextPlayer.hand.slice().sort((a, b) => b.val - a.val)[0];
+              const label = bestOpp.kind === 'special' ? SPECIAL_CARDS_CATALOG[bestOpp.specialKey].name : `${bestOpp.rank}${SUIT_SYMBOL[bestOpp.suit]}`;
+              scoutNote = ` • ${nextPlayer.name}'s top card: ${label}`;
+            }
+            statusMsg = `🧭 ${player.name} read Astral Compass (${SUIT_SYMBOL[game.activeSuit]}, +1 card${scoutNote})!`;
+          }
+        }
+
+        setTicker(statusMsg);
+
+        // Check Win Condition
+        if (player.hand.length === 0) {
+          finishMatch(player);
+          return;
+        }
+
+        if (extraTurn) {
+          renderAll();
+          scheduleNextTurnIfBot();
+        } else {
+          advanceTurn(skipSteps);
+        }
+      }
+
+      function handleDrawAction(playerIdx) {
+        const player = game.players[playerIdx];
+        if (!player || !game.active) return;
+
+        const drawn = drawFromDeck(1);
+        if (drawn.length > 0) {
+          player.hand.push(drawn[0]);
+          playTone(340, 'sine', 0.08);
+          setTicker(`${player.name} drew 1 card.`);
+        } else {
+          setTicker(`${player.name} passed (deck empty).`);
+        }
+        if (player.isHuman) game.selectedIds.clear();
+        if (player.frozenTurns > 0) player.frozenTurns = 0;
+        advanceTurn(1);
+      }
+
+      function advanceTurn(steps = 1) {
+        if (game.domainRoundsLeft > 0) {
+          game.domainRoundsLeft -= 1;
+          if (game.domainRoundsLeft <= 0) game.domainLockedBy = null;
+        }
+        if (game.suitLockTurns > 0) {
+          game.suitLockTurns -= 1;
+        }
+        game.players.forEach(p => {
+          if (p.shieldTurns > 0) p.shieldTurns -= 1;
+          if (p.shroudTurns > 0) p.shroudTurns -= 1;
+        });
+
+        let next = getNextPlayerIndex(game.turnIdx, steps);
+        let guard = 0;
+        while (game.players[next] && game.players[next].skipTurns > 0 && guard < game.players.length) {
+          game.players[next].skipTurns -= 1;
+          showToast(`⏭️ ${game.players[next].name}'s turn was skipped!`);
+          next = getNextPlayerIndex(next, 1);
+          guard++;
+        }
+        game.turnIdx = next;
+        renderAll();
+        scheduleNextTurnIfBot();
+      }
+
+      function scheduleNextTurnIfBot() {
+        if (!game.active) return;
+        const curr = game.players[game.turnIdx];
+        if (!curr || curr.isHuman) return;
+
+        game.botTimer = setTimeout(() => {
+          if (!game.active) return;
+          runBotTurn(game.turnIdx);
+        }, 900);
+      }
+
+      function runBotTurn(botIdx) {
+        const bot = game.players[botIdx];
+        if (!bot) return;
+
+        // 1. Check valid multi-card Poker combos first
+        const combos = findAllValidCombos(bot.hand, bot);
+        if (combos.length > 0) {
+          combos.sort((a, b) => b.cards.length - a.cards.length);
+          executePlay(botIdx, combos[0].cards.map(c => c.id));
+          return;
+        }
+
+        // 2. Check legal standard single cards
+        const legalSingles = bot.hand.filter(c => c.kind === 'standard' && isPlayLegal([c], bot));
+        if (legalSingles.length > 0) {
+          legalSingles.sort((a, b) => b.val - a.val);
+          executePlay(botIdx, [legalSingles[0].id]);
+          return;
+        }
+
+        // 3. Check special cards (if not sealed by Astral Domain)
+        const specials = bot.hand.filter(c => c.kind === 'special' && isPlayLegal([c], bot));
+        if (specials.length > 0) {
+          executePlay(botIdx, [specials[0].id]);
+          return;
+        }
+
+        // 4. Otherwise draw 1 card
+        handleDrawAction(botIdx);
+      }
+
+      function finishMatch(winner) {
+        game.active = false;
+        if (game.botTimer) clearTimeout(game.botTimer);
+
+        const prof = getActiveProfile();
+        const humanWon = winner.isHuman;
+        const hol = getActiveHoliday();
+
+        const goldReward = humanWon ? (game.isRanked ? 95 : 65) : 25;
+        const seasonalReward = (hol.id !== 'none') ? (humanWon ? 25 : 10) : 0;
+        const eloDelta = game.isRanked ? (humanWon ? +24 : -14) : 0;
+
+        prof.gold += goldReward;
+        if (seasonalReward > 0 && prof.seasonal[hol.id] !== undefined) {
+          prof.seasonal[hol.id] += seasonalReward;
+        }
+        prof.elo = Math.max(400, prof.elo + eloDelta);
+        if (humanWon) prof.wins += 1;
+        else prof.losses += 1;
+
+        saveToDisk();
+        syncHudAndTheme();
+        renderAll();
+
+        document.getElementById('resTrophyIcon').textContent = humanWon ? '🏆' : '🥈';
+        document.getElementById('resTitle').textContent = humanWon ? 'VICTORY!' : `${winner.name.toUpperCase()} WON!`;
+        document.getElementById('resSubtitle').textContent = humanWon
+          ? 'You shed your entire hand and dominated the table!'
+          : `${winner.name} shed all their cards first.`;
+        document.getElementById('resGold').textContent = `+${goldReward} 🪙`;
+
+        const sRow = document.getElementById('resSeasonalRow');
+        if (seasonalReward > 0) {
+          sRow.classList.remove('hidden');
+          document.getElementById('resSeasonal').textContent = `+${seasonalReward} ${hol.icon} ${hol.currencyName}`;
+        } else {
+          sRow.classList.add('hidden');
+        }
+
+        document.getElementById('resElo').textContent = game.isRanked
+          ? `${eloDelta >= 0 ? '+' : ''}${eloDelta} ELO (${prof.elo})`
+          : 'Casual Match (0 ELO)';
+
+        if (humanWon) {
+          spawnBurst('#fbbf24', 45);
+          playTone(660, 'triangle', 0.25);
+        }
+        openModal('modalResults');
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING
+      // =========================================================================
+      function setTicker(text) {
+        document.getElementById('liveTicker').textContent = text;
+      }
+
+      function showToast(msg) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        el.className = 'px-3 py-2 rounded-xl bg-slate-950/95 border border-amber-400/60 text-xs font-bold text-amber-200 shadow-xl card-enter';
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.3s ease';
+          setTimeout(() => el.remove(), 300);
+        }, 2600);
+      }
+
+      function syncHudAndTheme() {
+        const prof = getActiveProfile();
+        const hol = getActiveHoliday();
+        const tier = getRankTier(prof.elo);
+        const admin = isCurrentUserAdmin();
+
+        document.body.className = `felt-grid theme-${prof.equippedTheme} flex flex-col justify-between relative`;
+        document.getElementById('hudPlayerName').textContent = prof.name;
+        document.getElementById('humanZoneName').textContent = prof.name.toUpperCase();
+        document.getElementById('hudEloBadge').textContent = `${tier.icon} ${prof.elo}`;
+        document.getElementById('hudGoldBadge').textContent = `🪙 ${prof.gold}`;
+
+        const holHeader = document.getElementById('holidayHeaderBadge');
+        const holHud = document.getElementById('hudSeasonalBadge');
+        if (hol.id !== 'none') {
+          holHeader.classList.remove('hidden');
+          holHeader.textContent = hol.badge;
+          holHud.classList.remove('hidden');
+          holHud.textContent = `${hol.icon} ${prof.seasonal[hol.id] || 0}`;
+        } else {
+          holHeader.classList.add('hidden');
+          holHud.classList.add('hidden');
+        }
+
+        const adminBtn = document.getElementById('btnAdminNav');
+        if (admin) adminBtn.classList.remove('hidden');
+        else adminBtn.classList.add('hidden');
+
+        // Draw pile sleeve styling
+        const sleeveClass = `sleeve-${prof.equippedSleeve}`;
+        ['drawDeckBack1', 'drawDeckBack2'].forEach(id => {
+          const el = document.getElementById(id);
+          el.className = el.className.replace(/sleeve-\w+/g, sleeveClass);
+        });
+      }
+
+      function buildCardHTML(card, { interactive = false, selected = false, playable = false, small = false } = {}) {
+        const sizeCls = small ? 'w-[66px] h-[96px] text-xs' : 'game-card';
+        const stateCls = interactive
+          ? `${selected ? 'selected' : ''} ${playable ? 'playable' : ''}`
+          : 'static-card';
+
+        if (card.kind === 'special') {
+          const meta = SPECIAL_CARDS_CATALOG[card.specialKey];
+          return `
+            <div data-card-id="${card.id}" class="${sizeCls} ${stateCls} el-${card.specialKey} p-1.5 sm:p-2 flex flex-col justify-between select-none">
+              <div class="flex items-center justify-between leading-none">
+                <span class="text-sm sm:text-base">${meta.icon}</span>
+                <span class="text-[8px] sm:text-[9px] font-black uppercase tracking-tighter px-1 py-0.5 rounded bg-black/35">${meta.tag}</span>
+              </div>
+              <div class="text-center my-auto">
+                <div class="text-xl sm:text-2xl drop-shadow">${meta.icon}</div>
+                <div class="text-[9px] sm:text-[11px] font-black uppercase tracking-tight leading-tight mt-0.5">${meta.name}</div>
+              </div>
+              <div class="text-[8px] sm:text-[9px] text-center font-bold opacity-90 uppercase">Wild Suit</div>
+            </div>
+          `;
+        }
+
+        const sym = SUIT_SYMBOL[card.suit];
+        const col = SUIT_COLOR[card.suit];
+        return `
+          <div data-card-id="${card.id}" class="${sizeCls} ${stateCls} ${col} p-1.5 sm:p-2 flex flex-col justify-between select-none">
+            <div class="flex flex-col items-start leading-none">
+              <span class="text-sm sm:text-base font-black">${card.rank}</span>
+              <span class="text-xs sm:text-sm">${sym}</span>
+            </div>
+            <div class="text-2xl sm:text-3xl self-center leading-none">${sym}</div>
+            <div class="flex flex-col items-end leading-none rotate-180">
+              <span class="text-sm sm:text-base font-black">${card.rank}</span>
+              <span class="text-xs sm:text-sm">${sym}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAll() {
+        syncHudAndTheme();
+
+        // Mode & Status Badges
+        const modeBadge = document.getElementById('matchModeBadge');
+        modeBadge.textContent = game.isRanked ? '⚔️ Ranked' : '🎲 Casual';
+
+        const bombBadge = document.getElementById('bombTrapBadge');
+        if (game.bombArmedBy) bombBadge.classList.remove('hidden');
+        else bombBadge.classList.add('hidden');
+
+        const suitLockBadge = document.getElementById('suitLockBadge');
+        if (game.suitLockTurns > 0) suitLockBadge.classList.remove('hidden');
+        else suitLockBadge.classList.add('hidden');
+
+        const human = game.players.find(p => p.isHuman);
+        const shieldBadge = document.getElementById('shieldBadge');
+        if (human && human.shieldTurns > 0) shieldBadge.classList.remove('hidden');
+        else shieldBadge.classList.add('hidden');
+
+        // Deck & Direction
+        document.getElementById('deckCountBadge').textContent = game.deck.length;
+        const dirSvg = document.getElementById('directionSvg');
+        const dirLbl = document.getElementById('dirTextLabel');
+        if (game.direction === 1) {
+          dirSvg.classList.remove('spin-ccw');
+          dirSvg.classList.add('spin-cw');
+          dirLbl.textContent = 'Clockwise ↻';
+        } else {
+          dirSvg.classList.remove('spin-cw');
+          dirSvg.classList.add('spin-ccw');
+          dirLbl.textContent = 'Counter-CW ↺';
+        }
+
+        // Center Suit Orb
+        const top = game.discard[game.discard.length - 1];
+        const symEl = document.getElementById('centerSuitSymbol');
+        symEl.textContent = SUIT_SYMBOL[game.activeSuit] || '♠';
+        symEl.className = `text-2xl sm:text-3xl leading-none ${(game.activeSuit === 'Hearts' || game.activeSuit === 'Diamonds') ? 'text-rose-400' : 'text-slate-100'}`;
+        document.getElementById('centerMatchRule').textContent = top && top.kind === 'standard'
+          ? `${top.rank} or ${SUIT_SYMBOL[game.activeSuit]}`
+          : `Any ${SUIT_SYMBOL[game.activeSuit]}`;
+
+        // Discard Slot
+        const discardSlot = document.getElementById('discardSlot');
+        discardSlot.innerHTML = top ? buildCardHTML(top, { interactive: false }) : '';
+
+        // Opponents Row
+        const oppRow = document.getElementById('opponentsRow');
+        const opponents = game.players.filter(p => !p.isHuman);
+        oppRow.innerHTML = opponents.map(op => {
+          const isTurn = game.active && game.players[game.turnIdx] && game.players[game.turnIdx].id === op.id;
+          const tier = getRankTier(op.elo);
+          const countDisplay = op.shroudTurns > 0 ? '?' : op.hand.length;
+          return `
+            <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 border ${isTurn ? 'border-amber-400 shadow-lg shadow-amber-500/20 scale-105' : 'border-slate-800'} ${op.frozenTurns > 0 ? 'frozen-aura' : ''} transition-all flex items-center gap-2">
+              <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-black text-amber-300">
+                ${op.name.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <div class="flex items-center gap-1 text-xs font-extrabold text-white">
+                  <span>${op.name}</span>
+                  <span class="text-[10px] text-slate-400">${tier.icon}</span>
+                  ${op.frozenTurns > 0 ? '<span class="text-[10px] text-sky-300">❄️</span>' : ''}
+                  ${op.shieldTurns > 0 ? '<span class="text-[10px] text-slate-200">🛡️</span>' : ''}
+                </div>
+                <div class="text-[11px] font-bold ${op.hand.length <= 2 && op.shroudTurns <= 0 ? 'text-rose-400' : 'text-amber-300'}">
+                  🃏 ${countDisplay} card${op.hand.length === 1 && op.shroudTurns <= 0 ? '' : 's'} ${isTurn ? '• Thinking...' : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Human Zone
+        const humanZone = document.getElementById('humanZone');
+        const handArea = document.getElementById('humanHandArea');
+        const comboRow = document.getElementById('comboChipsRow');
+        const isHumanTurn = game.active && game.players[game.turnIdx] && game.players[game.turnIdx].isHuman;
+
+        if (!human) {
+          handArea.innerHTML = '';
+          comboRow.innerHTML = '';
+          return;
+        }
+
+        if (human.frozenTurns > 0) {
+          humanZone.classList.add('frozen-aura');
+          document.getElementById('humanFrozenTag').classList.remove('hidden');
+        } else {
+          humanZone.classList.remove('frozen-aura');
+          document.getElementById('humanFrozenTag').classList.add('hidden');
+        }
+
+        document.getElementById('humanTurnDot').className = isHumanTurn
+          ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-600';
+
+        document.getElementById('humanCardCountBadge').textContent = `${human.hand.length} card${human.hand.length === 1 ? '' : 's'}`;
+
+        // Render Combo Suggestion Pills
+        const validCombos = isHumanTurn ? findAllValidCombos(human.hand, human) : [];
+        comboRow.innerHTML = validCombos.map((cb, idx) => `
+          <button data-action="select-combo" data-combo-idx="${idx}" class="px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-[11px] font-extrabold text-amber-200 whitespace-nowrap transition">
+            ✨ ${cb.label}
+          </button>
+        `).join('');
+        window._latestCombos = validCombos;
+
+        // Render Fanned Hand
+        const count = human.hand.length;
+        const overlap = count > 10 ? -34 : count > 7 ? -24 : count > 5 ? -14 : -6;
+        handArea.innerHTML = human.hand.map((card, i) => {
+          const selected = game.selectedIds.has(card.id);
+          const playable = isHumanTurn && isPlayLegal([card], human);
+          const mid = (count - 1) / 2;
+          const rot = (i - mid) * (count > 9 ? 1.8 : 2.8);
+          const yOff = Math.abs(i - mid) * 1.6;
+          return `
+            <div style="margin-left:${i === 0 ? 0 : overlap}px; transform: rotate(${rot}deg) translateY(${yOff}px); z-index:${10 + i};" class="transition-all">
+              ${buildCardHTML(card, { interactive: true, selected, playable })}
+            </div>
+          `;
+        }).join('');
+
+        // Update Selection Hint & Play/Draw Buttons
+        const selectedCards = human.hand.filter(c => game.selectedIds.has(c.id));
+        const btnPlay = document.getElementById('btnActionPlay');
+        const btnDraw = document.getElementById('btnActionDraw');
+        const btnClear = document.getElementById('btnClearSelection');
+        const hint = document.getElementById('selectionHintBadge');
+
+        btnDraw.disabled = !isHumanTurn;
+        if (selectedCards.length > 0) btnClear.classList.remove('hidden');
+        else btnClear.classList.add('hidden');
+
+        if (!isHumanTurn) {
+          btnPlay.disabled = true;
+          hint.textContent = game.active ? `Waiting for ${game.players[game.turnIdx]?.name || 'opponent'}...` : 'Start a match in Lobby';
+        } else if (selectedCards.length === 0) {
+          btnPlay.disabled = true;
+          hint.textContent = 'Your turn — select card(s) or Draw 1';
+        } else {
+          const evalCombo = evaluatePokerCombo(selectedCards);
+          const legal = isPlayLegal(selectedCards, human);
+          btnPlay.disabled = !legal;
+          if (legal) {
+            hint.textContent = `✅ Ready: ${evalCombo.label}`;
+            hint.className = 'px-2.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-[11px] sm:text-xs font-extrabold text-emerald-200';
+          } else {
+            hint.textContent = `❌ Invalid (${evalCombo ? 'Must match Rank or ' + SUIT_SYMBOL[game.activeSuit] : 'Not a valid combo'})`;
+            hint.className = 'px-2.5 py-0.5 rounded bg-rose-500/20 border border-rose-400 text-[11px] sm:text-xs font-bold text-rose-200';
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. SHOP, LEADERBOARD, ACCOUNT & ADMIN RENDERERS
+      // =========================================================================
+      function renderShop() {
+        const prof = getActiveProfile();
+        const hol = getActiveHoliday();
+
+        document.getElementById('shopGoldBalance').textContent = `🪙 ${prof.gold} Gold`;
+        document.getElementById('shopSeasonalBalance').textContent = hol.id !== 'none'
+          ? `${hol.icon} ${prof.seasonal[hol.id] || 0} ${hol.currencyName}`
+          : 'No active holiday currency';
+        document.getElementById('shopActiveSeasonNote').textContent = hol.id !== 'none'
+          ? `Active Event: ${hol.name} (${hol.icon} ${hol.currencyName})`
+          : 'Seasonal items unlock during Christmas, Easter, Summer & Halloween';
+
+        // Equipped Loadout Bar
+        document.getElementById('loadoutCountText').textContent = `${prof.equippedLoadout.length}/3`;
+        const loadoutBar = document.getElementById('equippedLoadoutBar');
+        if (prof.equippedLoadout.length === 0) {
+          loadoutBar.innerHTML = '<span class="text-[11px] text-slate-500 italic">None equipped yet</span>';
+        } else {
+          loadoutBar.innerHTML = prof.equippedLoadout.map(key => {
+            const m = SPECIAL_CARDS_CATALOG[key];
+            return `
+              <button data-action="toggle-loadout" data-key="${key}" class="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-xs font-extrabold text-amber-200 hover:bg-rose-500/30">
+                ${m.icon} ${m.name} ✕
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Render Special Cards Cards
+        const renderCardItem = (meta) => {
+          const unlocked = prof.unlockedSpecials.includes(meta.key);
+          const equipped = prof.equippedLoadout.includes(meta.key);
+          return `
+            <div class="p-3 rounded-xl bg-slate-950/90 border ${equipped ? 'border-amber-400' : unlocked ? 'border-emerald-500/40' : 'border-slate-800'} flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <div>
+                    <span class="font-extrabold text-sm text-white">${meta.icon} ${meta.name}</span>
+                    <span class="text-[10px] font-semibold text-slate-400 ml-1">• ${meta.subtitle || ''}</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-black text-amber-300 flex-shrink-0">${meta.tag}</span>
+                </div>
+                ${meta.quote ? `<div class="text-[10px] italic text-amber-200/75 mt-1">${meta.quote}</div>` : ''}
+                <p class="text-[11px] text-slate-300 mt-1 leading-snug">${meta.desc}</p>
+              </div>
+              <div class="pt-1">
+                ${!unlocked ? `
+                  <button data-action="buy-special" data-key="${meta.key}" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">
+                    Unlock Forever • 🪙 ${meta.price}
+                  </button>
+                ` : `
+                  <button data-action="toggle-loadout" data-key="${meta.key}" class="w-full py-1.5 rounded-lg ${equipped ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-800 hover:bg-slate-700 text-emerald-300 font-extrabold border border-emerald-500/40'} text-xs transition">
+                    ${equipped ? '✅ Equipped in Starting Hand' : '+ Equip to Starting Hand'}
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        };
+
+        const allSpecials = Object.values(SPECIAL_CARDS_CATALOG);
+        document.getElementById('shopRelicCardsGrid').innerHTML = allSpecials.filter(s => s.category === 'relic').map(renderCardItem).join('');
+        document.getElementById('shopElementalCardsGrid').innerHTML = allSpecials.filter(s => s.category === 'elemental').map(renderCardItem).join('');
+
+        // Render Themes
+        document.getElementById('shopThemesGrid').innerHTML = THEMES.map(t => {
+          const owned = prof.unlockedThemes.includes(t.id);
+          const equipped = prof.equippedTheme === t.id;
+          const lockedSeason = t.season && hol.id !== t.season && !owned;
+          const icon = t.currency === 'seasonal' ? (HOLIDAY_EVENTS[t.season]?.icon || '🍬') : '🪙';
+          return `
+            <div class="p-3 rounded-xl bg-slate-950 border ${equipped ? 'border-amber-400' : 'border-slate-800'} flex flex-col justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-white">${t.name}</div>
+                <div class="text-[11px] text-slate-400">${t.desc}</div>
+              </div>
+              ${lockedSeason ? `
+                <button disabled class="w-full py-1.5 rounded-lg bg-slate-900 text-slate-500 text-xs font-bold">🔒 Available in ${t.season}</button>
+              ` : !owned ? `
+                <button data-action="buy-theme" data-id="${t.id}" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black">Buy • ${icon} ${t.cost}</button>
+              ` : `
+                <button data-action="equip-theme" data-id="${t.id}" class="w-full py-1.5 rounded-lg ${equipped ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-800 text-white font-bold'} text-xs">
+                  ${equipped ? '✅ Equipped' : 'Equip Theme'}
+                </button>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        // Render Sleeves
+        document.getElementById('shopSleevesGrid').innerHTML = SLEEVES.map(s => {
+          const owned = prof.unlockedSleeves.includes(s.id);
+          const equipped = prof.equippedSleeve === s.id;
+          const lockedSeason = s.season && hol.id !== s.season && !owned;
+          const icon = s.currency === 'seasonal' ? (HOLIDAY_EVENTS[s.season]?.icon || '🍬') : '🪙';
+          return `
+            <div class="p-3 rounded-xl bg-slate-950 border ${equipped ? 'border-amber-400' : 'border-slate-800'} flex flex-col justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-sm text-white">${s.name}</div>
+                <div class="text-[11px] text-slate-400">${s.desc}</div>
+              </div>
+              ${lockedSeason ? `
+                <button disabled class="w-full py-1.5 rounded-lg bg-slate-900 text-slate-500 text-xs font-bold">🔒 Available in ${s.season}</button>
+              ` : !owned ? `
+                <button data-action="buy-sleeve" data-id="${s.id}" class="w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black">Buy • ${icon} ${s.cost}</button>
+              ` : `
+                <button data-action="equip-sleeve" data-id="${s.id}" class="w-full py-1.5 rounded-lg ${equipped ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-slate-800 text-white font-bold'} text-xs">
+                  ${equipped ? '✅ Equipped' : 'Equip Sleeve'}
+                </button>
+              `}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLeaderboard() {
+        const rivals = [
+          { name: 'Aurelia', elo: 1640, wins: 42, losses: 19, isBot: true },
+          { name: 'Vesper', elo: 1420, wins: 31, losses: 22, isBot: true },
+          { name: 'Kael', elo: 1210, wins: 19, losses: 17, isBot: true },
+          { name: 'Lyra', elo: 1050, wins: 12, losses: 11, isBot: true },
+          { name: 'Rowan', elo: 890, wins: 6, losses: 14, isBot: true }
+        ];
+        const all = [
+          ...saveState.profiles.map(p => ({ name: p.name, elo: p.elo, wins: p.wins, losses: p.losses, isSelf: p.id === saveState.activeProfileId })),
+          ...rivals
+        ].sort((a, b) => b.elo - a.elo);
+
+        document.getElementById('leaderboardList').innerHTML = all.map((entry, idx) => {
+          const tier = getRankTier(entry.elo);
+          return `
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-950 border ${entry.isSelf ? 'border-amber-400' : 'border-slate-800'} flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 text-xs font-black text-slate-400">#${idx + 1}</span>
+                <span class="text-base">${tier.icon}</span>
+                <div>
+                  <div class="text-xs sm:text-sm font-extrabold text-white">${entry.name} ${entry.isSelf ? '<span class="text-amber-300">(You)</span>' : ''}</div>
+                  <div class="text-[11px] text-slate-400">${tier.name} • ${entry.wins}W / ${entry.losses}L</div>
+                </div>
+              </div>
+              <div class="text-xs sm:text-sm font-black text-amber-300">${entry.elo} ELO</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAccountModal() {
+        const prof = getActiveProfile();
+        const lock = getOwnerLock();
+        document.getElementById('deviceKeyLabel').textContent = saveState.deviceKey;
+        document.getElementById('accountNameInput').value = prof.name;
+
+        const statusEl = document.getElementById('adminClaimStatusText');
+        if (lock && lock.claimed) {
+          if (lock.deviceKey === saveState.deviceKey) {
+            statusEl.innerHTML = `👑 <span class="text-amber-300 font-bold">You own the exclusive "Gilbert!" Admin lock on this device.</span> Changing your name releases it.`;
+          } else {
+            statusEl.innerHTML = `🔒 <span class="text-rose-300 font-bold">"Gilbert!" is currently claimed on another device.</span>`;
+          }
+        } else {
+          statusEl.innerHTML = `✨ <span class="text-emerald-300 font-bold">"Gilbert!" is currently unclaimed!</span> The first player to save that exact name gets the Admin Console.`;
+        }
+
+        document.getElementById('deviceProfilesList').innerHTML = saveState.profiles.map(p => {
+          const active = p.id === saveState.activeProfileId;
+          const tier = getRankTier(p.elo);
+          return `
+            <div class="px-3 py-2 rounded-xl bg-slate-950 border ${active ? 'border-amber-400' : 'border-slate-800'} flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-white">${p.name} ${active ? '<span class="text-amber-300">(Active)</span>' : ''}</div>
+                <div class="text-[11px] text-slate-400">${tier.icon} ${p.elo} ELO • 🪙 ${p.gold}</div>
+              </div>
+              ${!active ? `<button data-action="switch-profile" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300">Switch</button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAdminModal() {
+        const sel = document.getElementById('adminTargetSeat');
+        if (game.active && game.players.length > 0) {
+          sel.innerHTML = game.players.map((p, i) => `<option value="${i}">${p.name} (${p.hand.length} cards)</option>`).join('');
+        } else {
+          sel.innerHTML = `<option value="-1">No active match</option>`;
+        }
+
+        const cardSel = document.getElementById('adminCardSelect');
+        if (cardSel) {
+          cardSel.innerHTML = Object.values(SPECIAL_CARDS_CATALOG)
+            .map(m => `<option value="${m.key}">${m.icon} ${m.name} (${m.tag})</option>`)
+            .join('');
+        }
+        document.getElementById('firebaseUrlInput').value = saveState.firebaseUrl || '';
+      }
+
+      function renderRulesSpecialList() {
+        const container = document.getElementById('rulesSpecialCardsList');
+        if (!container) return;
+        container.innerHTML = Object.values(SPECIAL_CARDS_CATALOG).map(m => `
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            ${m.icon} <strong class="text-white">${m.name}</strong> <span class="text-[10px] text-amber-300">(${m.subtitle})</span>: ${m.desc}
+          </div>
+        `).join('');
+      }
+
+      function renderPartyUI() {
+        document.getElementById('partyCodeDisplay').textContent = partyState.code || '------';
+        const list = document.getElementById('partyMembersList');
+        list.innerHTML = partyState.members.map(m => `
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
+            <span class="font-bold text-white">${m.name}</span>
+            <span class="text-[10px] text-amber-300">${m.isBot ? '🤖 Bot' : '🟢 Ready'}</span>
+          </div>
+        `).join('');
+
+        const chatLog = document.getElementById('partyChatLog');
+        chatLog.innerHTML = partyState.chat.map(c => `<div><strong class="text-amber-300">${c.sender}:</strong> ${c.text}</div>`).join('');
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      // =========================================================================
+      // 8. MODAL MANAGEMENT & GLOBAL EVENT DELEGATION (100% WORKING BUTTONS)
+      // =========================================================================
+      const ALL_MODALS = ['modalLobby', 'modalShop', 'modalRanks', 'modalAccount', 'modalAdmin', 'modalRules', 'modalSuitPicker', 'modalResults'];
+
+      function closeAllModals() {
+        ALL_MODALS.forEach(id => document.getElementById(id).classList.add('hidden'));
+      }
+
+      function openModal(id) {
+        closeAllModals();
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      document.addEventListener('click', (ev) => {
+        // 1. Handle Card Clicks in Human Hand
+        const cardEl = ev.target.closest('[data-card-id]');
+        if (cardEl && cardEl.closest('#humanHandArea')) {
+          const cid = cardEl.getAttribute('data-card-id');
+          if (game.selectedIds.has(cid)) game.selectedIds.delete(cid);
+          else game.selectedIds.add(cid);
+          playTone(520, 'sine', 0.04);
+          renderAll();
+          return;
+        }
+
+        // 2. Handle All Delegated Action Buttons
+        const btn = ev.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const prof = getActiveProfile();
+
+        switch (action) {
+          case 'close-modals':
+            closeAllModals();
+            break;
+
+          case 'open-lobby':
+            document.getElementById('queueEloRange').textContent = `~${prof.elo} ELO`;
+            openModal('modalLobby');
+            break;
+
+          case 'open-shop':
+            renderShop();
+            openModal('modalShop');
+            break;
+
+          case 'open-ranks':
+            renderLeaderboard();
+            openModal('modalRanks');
+            break;
+
+          case 'open-account':
+            renderAccountModal();
+            openModal('modalAccount');
+            break;
+
+          case 'open-admin':
+            if (!isCurrentUserAdmin()) {
+              showToast('🔒 Admin Console is locked to Gilbert!');
+              return;
+            }
+            renderAdminModal();
+            openModal('modalAdmin');
+            break;
+
+          case 'open-rules':
+            renderRulesSpecialList();
+            openModal('modalRules');
+            break;
+
+          // Ranked vs Casual Toggle
+          case 'set-ranked': {
+            const ranked = btn.getAttribute('data-ranked') === 'true';
+            game.isRanked = ranked;
+            document.getElementById('btnModeRanked').className = ranked
+              ? 'px-3 py-1.5 rounded-md bg-amber-500 text-slate-950 text-xs font-black transition'
+              : 'px-3 py-1.5 rounded-md text-slate-300 text-xs font-bold transition';
+            document.getElementById('btnModeCasual').className = !ranked
+              ? 'px-3 py-1.5 rounded-md bg-sky-500 text-slate-950 text-xs font-black transition'
+              : 'px-3 py-1.5 rounded-md text-slate-300 text-xs font-bold transition';
+            document.getElementById('playlistDesc').textContent = ranked
+              ? '⚔️ Ranked Mode — Wins & losses update your ELO & Leaderboard rank!'
+              : '🎲 Casual Mode — Relaxed matches with Gold rewards and zero ELO risk.';
+            break;
+          }
+
+          // Lobby Sub-Tabs
+          case 'lobby-tab': {
+            const tab = btn.getAttribute('data-tab');
+            ['solo', 'online', 'party'].forEach(t => {
+              document.getElementById('lobbyPane' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+              const tBtn = document.getElementById('tabBtn' + t[0].toUpperCase() + t.slice(1));
+              tBtn.className = t === tab
+                ? 'py-2 rounded-xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 text-xs sm:text-sm font-extrabold'
+                : 'py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs sm:text-sm font-bold';
+            });
+            break;
+          }
+
+          // Start Solo vs Bots
+          case 'start-solo': {
+            const botCount = parseInt(document.getElementById('botCountSlider').value, 10) || 2;
+            const list = [{ id: 'human_1', name: prof.name, isHuman: true, elo: prof.elo }];
+            for (let i = 0; i < botCount; i++) {
+              list.push({
+                id: 'bot_' + i,
+                name: BOT_NAMES[i % BOT_NAMES.length],
+                isHuman: false,
+                elo: Math.max(600, prof.elo + (Math.floor(Math.random() * 180) - 90))
+              });
+            }
+            closeAllModals();
+            startMatchFromPlayers(list, game.isRanked);
+            break;
+          }
+
+          // Random Online Matchmaking Queue
+          case 'toggle-queue': {
+            const box = document.getElementById('queueStatusBox');
+            const fBtn = document.getElementById('btnFindMatch');
+            if (queueInterval) {
+              clearInterval(queueInterval);
+              queueInterval = null;
+              box.classList.add('hidden');
+              fBtn.textContent = '🔍 Find Random Online Match';
+              return;
+            }
+            queueSeconds = 0;
+            box.classList.remove('hidden');
+            fBtn.textContent = '✕ Cancel Search';
+            document.getElementById('queueTimer').textContent = '0';
+
+            queueInterval = setInterval(() => {
+              queueSeconds++;
+              document.getElementById('queueTimer').textContent = String(queueSeconds);
+              if (queueSeconds >= 2) {
+                clearInterval(queueInterval);
+                queueInterval = null;
+                box.classList.add('hidden');
+                fBtn.textContent = '🔍 Find Random Online Match';
+                const list = [
+                  { id: 'human_1', name: prof.name, isHuman: true, elo: prof.elo },
+                  { id: 'opp_1', name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], isHuman: false, elo: prof.elo + 15 },
+                  { id: 'opp_2', name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], isHuman: false, elo: prof.elo - 20 }
+                ];
+                closeAllModals();
+                showToast('🌐 Match found! Pairing players...');
+                startMatchFromPlayers(list, game.isRanked);
+              }
+            }, 1000);
+            break;
+          }
+
+          // Party Room Controls
+          case 'create-party': {
+            const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+            partyState = {
+              code,
+              hostDevice: saveState.deviceKey,
+              members: [{ id: saveState.deviceKey, name: prof.name, elo: prof.elo, isBot: false }],
+              chat: [{ sender: 'System', text: `Room ${code} created! Share code or open another tab to join.` }]
+            };
+            renderPartyUI();
+            break;
+          }
+
+          case 'join-party': {
+            const code = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+            if (!code) {
+              showToast('Enter a 6-character room code first.');
+              return;
+            }
+            partyState.code = code;
+            partyState.members = [{ id: saveState.deviceKey, name: prof.name, elo: prof.elo, isBot: false }];
+            partyState.chat = [{ sender: 'System', text: `Requested to join room ${code}...` }];
+            broadcastMsg({
+              type: 'party_join_req',
+              code,
+              member: { id: saveState.deviceKey, name: prof.name, elo: prof.elo, isBot: false }
+            });
+            renderPartyUI();
+            break;
+          }
+
+          case 'party-add-bot': {
+            if (!partyState.code) {
+              showToast('Create a party room first!');
+              return;
+            }
+            if (partyState.members.length >= 10) {
+              showToast('Party is full (10 players max).');
+              return;
+            }
+            const bIdx = partyState.members.length;
+            partyState.members.push({
+              id: 'pbot_' + Date.now() + '_' + bIdx,
+              name: BOT_NAMES[(bIdx - 1) % BOT_NAMES.length],
+              elo: prof.elo,
+              isBot: true
+            });
+            broadcastMsg({ type: 'party_sync', party: partyState });
+            renderPartyUI();
+            break;
+          }
+
+          case 'copy-invite': {
+            if (!partyState.code) {
+              showToast('Create a room first!');
+              return;
+            }
+            const url = `${window.location.origin}${window.location.pathname}?room=${partyState.code}`;
+            const ta = document.createElement('textarea');
+            ta.value = `Join my Elemental Poker Shed party! Room Code: ${partyState.code} — ${url}`;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(`📋 Copied invite for room ${partyState.code}!`);
+            break;
+          }
+
+          case 'send-chat': {
+            const inp = document.getElementById('partyChatInput');
+            const text = inp.value.trim();
+            if (!text || !partyState.code) return;
+            const entry = { sender: prof.name, text };
+            partyState.chat.push(entry);
+            inp.value = '';
+            broadcastMsg({ type: 'party_chat', code: partyState.code, entry });
+            renderPartyUI();
+            break;
+          }
+
+          case 'start-party-match': {
+            if (!partyState.code || partyState.members.length < 2) {
+              showToast('Add at least 1 friend or bot to start!');
+              return;
+            }
+            const roster = partyState.members.map(m => ({
+              id: m.id,
+              name: m.name,
+              isHuman: m.id === saveState.deviceKey,
+              elo: m.elo
+            }));
+            broadcastMsg({ type: 'party_start', code: partyState.code, players: roster, isRanked: game.isRanked });
+            closeAllModals();
+            startMatchFromPlayers(roster, game.isRanked);
+            break;
+          }
+
+          // Hand Controls
+          case 'sort-rank': {
+            const human = game.players.find(p => p.isHuman);
+            if (human) {
+              human.hand.sort((a, b) => a.val - b.val);
+              renderAll();
+            }
+            break;
+          }
+
+          case 'sort-suit': {
+            const human = game.players.find(p => p.isHuman);
+            if (human) {
+              human.hand.sort((a, b) => a.suit.localeCompare(b.suit) || a.val - b.val);
+              renderAll();
+            }
+            break;
+          }
+
+          case 'clear-selection':
+            game.selectedIds.clear();
+            renderAll();
+            break;
+
+          case 'select-combo': {
+            const idx = parseInt(btn.getAttribute('data-combo-idx'), 10);
+            const combo = window._latestCombos && window._latestCombos[idx];
+            if (combo) {
+              game.selectedIds = new Set(combo.cards.map(c => c.id));
+              renderAll();
+            }
+            break;
+          }
+
+          case 'draw-card': {
+            const hIdx = game.players.findIndex(p => p.isHuman);
+            if (game.active && hIdx === game.turnIdx) {
+              handleDrawAction(hIdx);
+            }
+            break;
+          }
+
+          case 'play-selected': {
+            const hIdx = game.players.findIndex(p => p.isHuman);
+            if (game.active && hIdx === game.turnIdx && game.selectedIds.size > 0) {
+              executePlay(hIdx, Array.from(game.selectedIds));
+            }
+            break;
+          }
+
+          case 'pick-suit': {
+            const suit = btn.getAttribute('data-suit');
+            const hIdx = game.players.findIndex(p => p.isHuman);
+            const ids = game.pendingSuitCardIds;
+            game.pendingSuitCardIds = null;
+            closeAllModals();
+            if (ids && hIdx !== -1) {
+              executePlay(hIdx, ids, suit);
+            }
+            break;
+          }
+
+          case 'emote': {
+            const em = btn.getAttribute('data-emote');
+            showToast(`${prof.name}: ${em}`);
+            break;
+          }
+
+          case 'play-again': {
+            if (game.players.length >= 2) {
+              const roster = game.players.map(p => ({ id: p.id, name: p.name, isHuman: p.isHuman, elo: p.elo }));
+              closeAllModals();
+              startMatchFromPlayers(roster, game.isRanked);
+            } else {
+              openModal('modalLobby');
+            }
+            break;
+          }
+
+          // Shop Sub-Tabs & Purchases
+          case 'shop-tab': {
+            const tab = btn.getAttribute('data-tab');
+            document.getElementById('shopPaneSpecials').classList.toggle('hidden', tab !== 'specials');
+            document.getElementById('shopPaneCosmetics').classList.toggle('hidden', tab !== 'cosmetics');
+            document.getElementById('shopTabSpecials').className = tab === 'specials'
+              ? 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-extrabold'
+              : 'px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+            document.getElementById('shopTabCosmetics').className = tab === 'cosmetics'
+              ? 'px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-extrabold'
+              : 'px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold';
+            break;
+          }
+
+          case 'buy-special': {
+            const key = btn.getAttribute('data-key');
+            const meta = SPECIAL_CARDS_CATALOG[key];
+            if (!meta || prof.unlockedSpecials.includes(key)) return;
+            if (prof.gold < meta.price) {
+              showToast(`Not enough Gold! Need 🪙 ${meta.price}.`);
+              return;
+            }
+            prof.gold -= meta.price;
+            prof.unlockedSpecials.push(key);
+            if (prof.equippedLoadout.length < 3) prof.equippedLoadout.push(key);
+            saveToDisk();
+            syncHudAndTheme();
+            renderShop();
+            showToast(`⚡ Permanently unlocked ${meta.name}!`);
+            break;
+          }
+
+          case 'buy-relic-crate': {
+            const crateCost = 125;
+            const lockedRelics = RELIC_ABILITY_KEYS.filter(k => !prof.unlockedSpecials.includes(k));
+            if (lockedRelics.length === 0) {
+              showToast('🎉 You already own all 22 Nuanced Ability Cards!');
+              return;
+            }
+            if (prof.gold < crateCost) {
+              showToast(`Not enough Gold! Need 🪙 ${crateCost}.`);
+              return;
+            }
+            prof.gold -= crateCost;
+            const pickedKey = lockedRelics[Math.floor(Math.random() * lockedRelics.length)];
+            const meta = SPECIAL_CARDS_CATALOG[pickedKey];
+            prof.unlockedSpecials.push(pickedKey);
+            if (prof.equippedLoadout.length < 3) prof.equippedLoadout.push(pickedKey);
+            saveToDisk();
+            syncHudAndTheme();
+            renderShop();
+            spawnBurst('#fbbf24', 32);
+            showToast(`🎁 Crate unlocked: ${meta.icon} ${meta.name}!`);
+            break;
+          }
+
+          case 'toggle-loadout': {
+            const key = btn.getAttribute('data-key');
+            if (!prof.unlockedSpecials.includes(key)) return;
+            const idx = prof.equippedLoadout.indexOf(key);
+            if (idx !== -1) {
+              prof.equippedLoadout.splice(idx, 1);
+            } else {
+              if (prof.equippedLoadout.length >= 3) {
+                showToast('Loadout full (3 cards max). Unequip one first!');
+                return;
+              }
+              prof.equippedLoadout.push(key);
+            }
+            saveToDisk();
+            renderShop();
+            break;
+          }
+
+          case 'buy-theme': {
+            const id = btn.getAttribute('data-id');
+            const item = THEMES.find(t => t.id === id);
+            if (!item || prof.unlockedThemes.includes(id)) return;
+            if (item.currency === 'seasonal') {
+              const sKey = item.season;
+              if ((prof.seasonal[sKey] || 0) < item.cost) {
+                showToast(`Need ${item.cost} seasonal currency!`);
+                return;
+              }
+              prof.seasonal[sKey] -= item.cost;
+            } else {
+              if (prof.gold < item.cost) {
+                showToast(`Need 🪙 ${item.cost} Gold!`);
+                return;
+              }
+              prof.gold -= item.cost;
+            }
+            prof.unlockedThemes.push(id);
+            prof.equippedTheme = id;
+            saveToDisk();
+            syncHudAndTheme();
+            renderShop();
+            showToast(`🎨 Unlocked & equipped ${item.name}!`);
+            break;
+          }
+
+          case 'equip-theme': {
+            const id = btn.getAttribute('data-id');
+            if (prof.unlockedThemes.includes(id)) {
+              prof.equippedTheme = id;
+              saveToDisk();
+              syncHudAndTheme();
+              renderShop();
+            }
+            break;
+          }
+
+          case 'buy-sleeve': {
+            const id = btn.getAttribute('data-id');
+            const item = SLEEVES.find(s => s.id === id);
+            if (!item || prof.unlockedSleeves.includes(id)) return;
+            if (item.currency === 'seasonal') {
+              const sKey = item.season;
+              if ((prof.seasonal[sKey] || 0) < item.cost) {
+                showToast(`Need ${item.cost} seasonal currency!`);
+                return;
+              }
+              prof.seasonal[sKey] -= item.cost;
+            } else {
+              if (prof.gold < item.cost) {
+                showToast(`Need 🪙 ${item.cost} Gold!`);
+                return;
+              }
+              prof.gold -= item.cost;
+            }
+            prof.unlockedSleeves.push(id);
+            prof.equippedSleeve = id;
+            saveToDisk();
+            syncHudAndTheme();
+            renderShop();
+            showToast(`🃏 Unlocked & equipped ${item.name}!`);
+            break;
+          }
+
+          case 'equip-sleeve': {
+            const id = btn.getAttribute('data-id');
+            if (prof.unlockedSleeves.includes(id)) {
+              prof.equippedSleeve = id;
+              saveToDisk();
+              syncHudAndTheme();
+              renderShop();
+            }
+            break;
+          }
+
+          // Account & First-Claim "Gilbert!" Ownership
+          case 'save-username': {
+            const rawName = document.getElementById('accountNameInput').value.trim();
+            if (!rawName) {
+              showToast('Username cannot be empty.');
+              return;
+            }
+
+            const existingLock = getOwnerLock();
+
+            // Check if user is trying to claim exact "Gilbert!" (or case variant)
+            if (rawName.toLowerCase() === EXACT_ADMIN_NAME.toLowerCase()) {
+              if (rawName !== EXACT_ADMIN_NAME) {
+                showToast('Exact spelling required: "Gilbert!"');
+                return;
+              }
+              if (existingLock && existingLock.claimed && existingLock.deviceKey !== saveState.deviceKey) {
+                showToast('🔒 "Gilbert!" is already owned on another device until they release it!');
+                return;
+              }
+              // Claim ownership for this device!
+              setOwnerLock({ claimed: true, deviceKey: saveState.deviceKey, claimedAt: Date.now() });
+              prof.name = EXACT_ADMIN_NAME;
+              saveToDisk();
+              syncHudAndTheme();
+              renderAccountModal();
+              showToast('👑 You claimed "Gilbert!" — Admin Console unlocked on your device!');
+              return;
+            }
+
+            // If current owner renames away from "Gilbert!", release ownership automatically
+            if (prof.name === EXACT_ADMIN_NAME && existingLock && existingLock.deviceKey === saveState.deviceKey) {
+              setOwnerLock(null);
+              showToast('🔓 Renamed away from "Gilbert!" — Admin ownership released.');
+            }
+
+            prof.name = rawName;
+            saveToDisk();
+            syncHudAndTheme();
+            renderAccountModal();
+            showToast(`✅ Display name updated to ${rawName}`);
+            break;
+          }
+
+          case 'create-profile': {
+            const idx = saveState.profiles.length + 1;
+            const np = createDefaultProfile(`Player ${idx}`);
+            saveState.profiles.push(np);
+            saveState.activeProfileId = np.id;
+            saveToDisk();
+            syncHudAndTheme();
+            renderAccountModal();
+            showToast(`Created new device profile: ${np.name}`);
+            break;
+          }
+
+          case 'switch-profile': {
+            const id = btn.getAttribute('data-id');
+            if (saveState.profiles.some(p => p.id === id)) {
+              saveState.activeProfileId = id;
+              saveToDisk();
+              syncHudAndTheme();
+              renderAccountModal();
+              showToast(`Switched profile to ${getActiveProfile().name}`);
+            }
+            break;
+          }
+
+          // Admin Actions (Strictly Gated)
+          case 'admin-event': {
+            if (!isCurrentUserAdmin()) return;
+            const evKey = btn.getAttribute('data-ev');
+            saveState.adminEventOverride = evKey;
+            saveToDisk();
+            syncHudAndTheme();
+            showToast(`🎉 Active event set to: ${evKey.toUpperCase()}`);
+            break;
+          }
+
+          case 'admin-grant': {
+            if (!isCurrentUserAdmin()) return;
+            const kind = btn.getAttribute('data-kind');
+            const amt = parseInt(btn.getAttribute('data-amt'), 10) || 0;
+            if (kind === 'gold') prof.gold += amt;
+            if (kind === 'elo') prof.elo += amt;
+            if (kind === 'seasonal') {
+              const hol = getActiveHoliday();
+              const targetS = hol.id !== 'none' ? hol.id : 'christmas';
+              prof.seasonal[targetS] = (prof.seasonal[targetS] || 0) + amt;
+            }
+            saveToDisk();
+            syncHudAndTheme();
+            showToast(`👑 Granted +${amt} ${kind}!`);
+            break;
+          }
+
+          case 'admin-unlock-all': {
+            if (!isCurrentUserAdmin()) return;
+            prof.unlockedSpecials = Object.keys(SPECIAL_CARDS_CATALOG);
+            prof.unlockedThemes = THEMES.map(t => t.id);
+            prof.unlockedSleeves = SLEEVES.map(s => s.id);
+            saveToDisk();
+            showToast('👑 All Special Cards, Themes & Sleeves unlocked!');
+            break;
+          }
+
+          case 'admin-spawn-selected-card': {
+            if (!isCurrentUserAdmin() || !game.active) return;
+            const sIdx = parseInt(document.getElementById('adminTargetSeat').value, 10);
+            const elKey = document.getElementById('adminCardSelect').value;
+            const target = game.players[sIdx];
+            if (target && SPECIAL_CARDS_CATALOG[elKey]) {
+              target.hand.push({
+                id: 'adm_' + Date.now() + '_' + Math.random(),
+                kind: 'special',
+                specialKey: elKey,
+                suit: 'Wild',
+                rank: elKey,
+                val: 15
+              });
+              renderAll();
+              renderAdminModal();
+              showToast(`👑 Spawned ${SPECIAL_CARDS_CATALOG[elKey].name} into ${target.name}'s hand!`);
+            }
+            break;
+          }
+
+          case 'admin-force-draw': {
+            if (!isCurrentUserAdmin() || !game.active) return;
+            const sIdx = parseInt(document.getElementById('adminTargetSeat').value, 10);
+            const target = game.players[sIdx];
+            if (target) {
+              target.hand.push(...drawFromDeck(2));
+              renderAll();
+              renderAdminModal();
+              showToast(`👑 Forced ${target.name} to draw +2 cards!`);
+            }
+            break;
+          }
+
+          case 'admin-shed-one': {
+            if (!isCurrentUserAdmin() || !game.active) return;
+            const sIdx = parseInt(document.getElementById('adminTargetSeat').value, 10);
+            const target = game.players[sIdx];
+            if (target && target.hand.length > 0) {
+              target.hand.pop();
+              renderAll();
+              renderAdminModal();
+              showToast(`👑 Shed 1 card from ${target.name}!`);
+              if (target.hand.length === 0) finishMatch(target);
+            }
+            break;
+          }
+
+          case 'save-firebase': {
+            if (!isCurrentUserAdmin()) return;
+            saveState.firebaseUrl = document.getElementById('firebaseUrlInput').value.trim();
+            saveToDisk();
+            showToast('🔗 Firebase URL saved!');
+            break;
+          }
+
+          case 'release-admin': {
+            if (!isCurrentUserAdmin()) return;
+            setOwnerLock(null);
+            prof.name = 'Player';
+            saveToDisk();
+            syncHudAndTheme();
+            closeAllModals();
+            showToast('🔓 Released "Gilbert!" ownership. Another player can now claim it.');
+            break;
+          }
+        }
+      });
+
+      // Bot Slider Label Live Update
+      const botSlider = document.getElementById('botCountSlider');
+      if (botSlider) {
+        botSlider.addEventListener('input', () => {
+          const bots = parseInt(botSlider.value, 10);
+          const total = bots + 1;
+          const deckSize = total >= 7 ? 132 : 66;
+          document.getElementById('botCountLabel').textContent = `${bots} Bot${bots > 1 ? 's' : ''} • ${total} Players • ${deckSize}-Card Deck`;
+        });
+      }
+
+      // Check URL ?room= invite code on load
+      function checkUrlInvite() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const room = params.get('room');
+          if (room) {
+            openModal('modalLobby');
+            document.getElementById('tabBtnParty').click();
+            document.getElementById('joinRoomInput').value = room.toUpperCase();
+          }
+        } catch (e) {}
+      }
+
+      // Initialize App on Load
+      syncHudAndTheme();
+      checkUrlInvite();
+    })();
+  </script>
+</body>
+</html>
